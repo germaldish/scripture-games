@@ -10,6 +10,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
+<link rel="stylesheet" href="games.css">
 <style>
 /* Layout: a sea-blue header band with the week's reading, a sticky row of game tabs, one game panel at a time in a centered 760px column. */
 :root{
@@ -210,6 +211,9 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     <button class="tab" role="tab" data-tab="build">Verse builder</button>
     <button class="tab" role="tab" data-tab="match">Match game</button>
     <button class="tab" role="tab" data-tab="search">Word search</button>
+    <button class="tab" role="tab" data-tab="hang">Hangman</button>
+    <button class="tab" role="tab" data-tab="jeopardy">Jeopardy</button>
+    <button class="tab" role="tab" data-tab="quiz">Which verse?</button>
     <button class="tab" role="tab" data-tab="add">Add a verse</button>
   </div>
 </nav>
@@ -281,6 +285,30 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
       <div class="words" id="wordList"></div>
       <div class="ws" id="wsGrid"></div>
       <div class="row"><button class="btn alt" id="newSearch">New puzzle</button><span class="note" id="searchNote"></span></div>
+    </section>
+
+    <section class="panel" id="panel-hang" hidden>
+      <div class="panel-head"><h2>Hangman</h2><p>Guess the letters of a word or phrase from this week's verses. Every wrong guess uses a drop of oil. Can you solve it before your lamp goes out?</p></div>
+      <div class="row"><div class="seg2" id="hangMode"><button class="chip" data-m="word">One word</button><button class="chip" data-m="phrase">A whole phrase</button></div></div>
+      <div class="hangtop"><div id="hangLamp"></div><div class="hstatus" id="hangStatus"></div></div>
+      <div class="hboard" id="hangBoard" aria-live="polite"></div>
+      <div class="keys" id="hangKeys"></div>
+      <div class="hhint" id="hangHint"></div>
+      <div class="row"><button class="btn alt" id="hangHintBtn">Show the verse as a hint</button><button class="btn" id="hangNew">New puzzle</button></div>
+    </section>
+
+    <section class="panel" id="panel-jeopardy" hidden>
+      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>Split into teams. Take turns picking a square, read the clue out loud, then show the answer and give the points to whoever got it. The 500 row uses this week's verse.</p></div>
+      <div class="row"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
+      <div class="jpboard" id="jpBoard"></div>
+      <div class="jpclue" id="jpClue" hidden></div>
+      <div class="row"><button class="btn alt" id="jpNew">New board</button><span class="note" id="jpStatus"></span></div>
+    </section>
+
+    <section class="panel" id="panel-quiz" hidden>
+      <div class="panel-head"><h2>Which verse?</h2><p>Read the words, then pick the reference they come from. Ten questions a round.</p></div>
+      <div class="quizbox" id="quizBox" aria-live="polite"></div>
+      <div class="row"><button class="btn alt" id="quizNew">Start a new round</button><span class="count" id="quizScore"></span></div>
     </section>
 
     <section class="panel" id="panel-add" hidden>
@@ -406,7 +434,7 @@ function renderVerses(){
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["verses","study","cards","vanish","build","match","search","add"];
+const TABS = ["verses","study","cards","vanish","build","match","search","hang","jeopardy","quiz","add"];
 function showTab(name){
   if(!TABS.includes(name)) name="verses";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
@@ -738,6 +766,7 @@ function rebuild(){
   deck = weekDeck(L);
   cardIdx=0; vs.v=0; vs.hidden.clear(); vs.peek.clear(); bs.v=0;
   renderHeader(); renderVerses(); renderStudy(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
+  if(window.gamesRebuild) gamesRebuild();
 }
 showTab(location.hash.slice(1));
 (async()=>{
@@ -749,6 +778,7 @@ showTab(location.hash.slice(1));
   catch(e){ $("#studyIntro").textContent="The study links didn't load. Check your connection and reload the page."; }
 })();
 </script>
+<script src="games.js"></script>
 
 </body>
 </html>
