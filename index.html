@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d8a">
+<title>Scripture Mastery Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f3ec; --surface:#ffffff; --surface2:#f0ebe2; --ink:#1f2933; --muted:#5f6b76;
+  --brand:#2f5d8a; --brand-ink:#ffffff; --accent:#e0a526; --good:#2e8b57; --bad:#c0392b;
+  --line:#e3dccf; --shadow:0 2px 10px rgba(40,30,10,.08); --chip:#e8eef5; --chip-ink:#1d3d5c;
+  --ot:#8a5a2f; --nt:#2f6f8a; --bom:#3d7a3d; --dc:#7a3d6b; --pgp:#6b6b2f;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#14181d; --surface:#1d232a; --surface2:#262d35; --ink:#e9edf1; --muted:#9aa6b2;
+  --brand:#6ea3d6; --brand-ink:#0e1620; --accent:#f0bd4f; --good:#5cc489; --bad:#ef7a6c;
+  --line:#2f3741; --shadow:0 2px 10px rgba(0,0,0,.35); --chip:#263546; --chip-ink:#cfe2f5;
+}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --surface:#1d232a; --surface2:#262d35; --ink:#e9edf1; --muted:#9aa6b2;
+  --brand:#6ea3d6; --brand-ink:#0e1620; --accent:#f0bd4f; --good:#5cc489; --bad:#ef7a6c;
+  --line:#2f3741; --shadow:0 2px 10px rgba(0,0,0,.35); --chip:#263546; --chip-ink:#cfe2f5;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
+header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);box-shadow:var(--shadow)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+header.top h1{font-size:20px;margin:0;font-weight:800;flex:1;line-height:1.2}
+header.top h1 small{display:block;font-weight:600;font-size:13px;opacity:.85}
+.iconbtn{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:8px 12px;color:inherit;font-weight:700;min-height:40px}
+.scripture{font-family:Lora,Georgia,serif}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:var(--brand);color:var(--brand-ink);min-height:44px}
+.btn.secondary{background:var(--surface2);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--brand);padding:8px 10px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
+.muted{color:var(--muted)}
+h2{font-size:22px;margin:20px 0 10px}
+h3{margin:0 0 6px;font-size:18px}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
+
+/* set tabs */
+.sets{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.sets::-webkit-scrollbar{display:none}
+.settab{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px}
+.settab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* verse list */
+.verses{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.verse{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:120px}
+.verse .ref{font-weight:800;font-size:18px}
+.verse .kp{font-size:15px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;color:#fff;letter-spacing:.02em}
+.stars{font-size:14px;color:var(--accent);letter-spacing:1px;margin-top:auto}
+
+/* game chooser */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.game{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;text-align:left;box-shadow:var(--shadow)}
+.game .em{font-size:30px;display:block}
+.game b{display:block;margin-top:4px}
+.game span.d{font-size:13px;color:var(--muted)}
+
+/* game area */
+.gamehead{display:flex;align-items:center;gap:10px;margin:14px 0 10px;flex-wrap:wrap}
+.gamehead h2{margin:0;font-size:20px;flex:1;min-width:160px}
+.seg{display:inline-flex;background:var(--surface2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 11px;border-radius:8px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow)}
+.versebox{font-size:21px;line-height:1.75}
+.reflabel{font-weight:800;color:var(--brand);margin-bottom:6px}
+
+/* flashcard */
+.flip{perspective:1200px;margin:6px 0 14px}
+.flip .inner{position:relative;min-height:280px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.flip.on .inner{transform:rotateY(180deg)}
+.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);overflow:auto}
+.flip .back{transform:rotateY(180deg)}
+.flip .big{font-size:34px;font-weight:800}
+.flip .hint{position:absolute;bottom:10px;font-size:13px;color:var(--muted)}
+
+/* tokens */
+.tok{display:inline-block;margin:2px 1px;padding:0 3px;border-radius:6px}
+.tok.hid{background:var(--chip);color:var(--chip-ink);cursor:pointer;font-family:Nunito,system-ui,sans-serif;font-weight:800;min-width:1.4em;text-align:center}
+.tok.peek{background:#fff3c4;color:#5a4300}
+.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--muted);margin:0 3px;text-align:center;color:var(--good);font-weight:700}
+.blank.next{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:4px 4px 0 0}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:0;background:var(--chip);color:var(--chip-ink);border-radius:12px;padding:10px 14px;font-weight:800;font-size:17px;min-height:46px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.chip.used{visibility:hidden}
+.chip.phrase{font-family:Lora,Georgia,serif;font-weight:400;text-align:left}
+.built{min-height:90px;border:2px dashed var(--line);border-radius:14px;padding:12px;font-size:20px;line-height:1.7}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.08)}}
+
+/* match */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+.mcard{aspect-ratio:3/4;overflow:hidden;border:0;border-radius:14px;background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;padding:8px;box-shadow:var(--shadow);transition:transform .2s}
+.mcard.open{background:var(--surface);color:var(--ink);border:2px solid var(--brand);font-size:14px;line-height:1.3}
+.mcard.open.ref{font-size:17px}
+.mcard.done{background:color-mix(in srgb,var(--good) 18%,var(--surface));border-color:var(--good);opacity:.85}
+.mcard .txt{font-family:Lora,Georgia,serif;font-weight:400}
+
+.status{margin-top:14px;font-weight:700;min-height:1.5em}
+.win{text-align:center;padding:24px 10px}
+.win .em{font-size:54px}
+.confetti{position:fixed;top:-20px;font-size:24px;pointer-events:none;z-index:50;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+dialog{border:0;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .card{border:0;box-shadow:none}
+.hidden{display:none!important}
+.foot{margin-top:28px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Scripture Mastery Games<small id="subtitle">Learn verses together, a little each day</small></h1>
+    <button class="iconbtn" id="addBtn" aria-label="Add a verse">＋ Verse</button>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<dialog id="addDlg">
+  <form class="card" method="dialog" id="addForm">
+    <h3>Add your own verse</h3>
+    <p class="muted" style="margin:0;font-size:14px">Saved on this device. Great for this week's Come, Follow Me reading.</p>
+    <label for="fRef">Reference</label>
+    <input id="fRef" required placeholder="e.g. Genesis 1:3">
+    <label for="fText">Verse text</label>
+    <textarea id="fText" rows="5" required placeholder="Paste the verse here"></textarea>
+    <label for="fKey">Key phrase (optional, shorter part kids can start with)</label>
+    <input id="fKey" placeholder="e.g. Let there be light">
+    <label for="fSet">Set</label>
+    <input id="fSet" list="setList" placeholder="My verses">
+    <datalist id="setList"></datalist>
+    <div class="row" style="margin-top:16px">
+      <button class="btn secondary" value="cancel" formnovalidate>Cancel</button>
+      <span class="spacer"></span>
+      <button class="btn" value="ok" id="addOk">Save verse</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* ---------------- Data ----------------
+   Each verse: { id, ref, work, text, key, sets:[...] }
+   work: OT | NT | BOM | DC | PGP | OTHER (any text can be added later).
+   Bible text is King James Version (public domain). */
+const WORKS = {
+  OT:{name:"Old Testament",color:"var(--ot)"}, NT:{name:"New Testament",color:"var(--nt)"},
+  BOM:{name:"Book of Mormon",color:"var(--bom)"}, DC:{name:"Doctrine and Covenants",color:"var(--dc)"},
+  PGP:{name:"Pearl of Great Price",color:"var(--pgp)"}, OTHER:{name:"Other",color:"var(--muted)"}
+};
+const SAMPLE = [
+  {id:"moses-1-39",ref:"Moses 1:39",work:"PGP",sets:["Old Testament 2026"],
+   text:"For behold, this is my work and my glory—to bring to pass the immortality and eternal life of man.",
+   key:"This is my work and my glory—to bring to pass the immortality and eternal life of man."},
+  {id:"moses-7-18",ref:"Moses 7:18",work:"PGP",sets:["Old Testament 2026"],
+   text:"And the Lord called his people Zion, because they were of one heart and one mind, and dwelt in righteousness; and there was no poor among them.",
+   key:"The Lord called his people Zion, because they were of one heart and one mind."},
+  {id:"gen-1-27",ref:"Genesis 1:27",work:"OT",sets:["Old Testament 2026"],
+   text:"So God created man in his own image, in the image of God created he him; male and female created he them.",
+   key:"God created man in his own image."},
+  {id:"josh-24-15",ref:"Joshua 24:15",work:"OT",sets:["Old Testament 2026"],
+   text:"And if it seem evil unto you to serve the Lord, choose you this day whom ye will serve; whether the gods which your fathers served that were on the other side of the flood, or the gods of the Amorites, in whose land ye dwell: but as for me and my house, we will serve the Lord.",
+   key:"Choose you this day whom ye will serve; but as for me and my house, we will serve the Lord."},
+  {id:"ps-24-3-4",ref:"Psalm 24:3–4",work:"OT",sets:["Old Testament 2026"],
+   text:"Who shall ascend into the hill of the Lord? or who shall stand in his holy place? He that hath clean hands, and a pure heart; who hath not lifted up his soul unto vanity, nor sworn deceitfully.",
+   key:"Who shall stand in his holy place? He that hath clean hands, and a pure heart."},
+  {id:"prov-3-5-6",ref:"Proverbs 3:5–6",work:"OT",sets:["Old Testament 2026","Family favorites"],
+   text:"Trust in the Lord with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.",
+   key:"Trust in the Lord with all thine heart; and lean not unto thine own understanding."},
+  {id:"isa-1-18",ref:"Isaiah 1:18",work:"OT",sets:["Old Testament 2026"],
+   text:"Come now, and let us reason together, saith the Lord: though your sins be as scarlet, they shall be as white as snow; though they be red like crimson, they shall be as wool.",
+   key:"Though your sins be as scarlet, they shall be as white as snow."},
+  {id:"john-3-16",ref:"John 3:16",work:"NT",sets:["Family favorites"],
+   text:"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
+   key:"For God so loved the world, that he gave his only begotten Son."},
+  {id:"matt-5-16",ref:"Matthew 5:16",work:"NT",sets:["Family favorites"],
+   text:"Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.",
+   key:"Let your light so shine before men."},
+  {id:"1ne-3-7",ref:"1 Nephi 3:7",work:"BOM",sets:["Family favorites"],
+   text:"And it came to pass that I, Nephi, said unto my father: I will go and do the things which the Lord hath commanded, for I know that the Lord giveth no commandments unto the children of men, save he shall prepare a way for them that they may accomplish the thing which he commandeth them.",
+   key:"I will go and do the things which the Lord hath commanded."},
+  {id:"2ne-2-25",ref:"2 Nephi 2:25",work:"BOM",sets:["Family favorites"],
+   text:"Adam fell that men might be; and men are, that they might have joy.",
+   key:"Adam fell that men might be; and men are, that they might have joy."},
+  {id:"mosiah-2-17",ref:"Mosiah 2:17",work:"BOM",sets:["Family favorites"],
+   text:"And behold, I tell you these things that ye may learn wisdom; that ye may learn that when ye are in the service of your fellow beings ye are only in the service of your God.",
+   key:"When ye are in the service of your fellow beings ye are only in the service of your God."},
+  {id:"alma-37-6",ref:"Alma 37:6",work:"BOM",sets:["Family favorites"],
+   text:"Now ye may suppose that this is foolishness in me; but behold I say unto you, that by small and simple things are great things brought to pass; and small means in many instances doth confound the wise.",
+   key:"By small and simple things are great things brought to pass."},
+  {id:"dc-19-23",ref:"D&C 19:23",work:"DC",sets:["Family favorites"],
+   text:"Learn of me, and listen to my words; walk in the meekness of my Spirit, and you shall have peace in me.",
+   key:"Learn of me, and listen to my words; walk in the meekness of my Spirit, and you shall have peace in me."}
+];
+
+/* ---------------- Storage (safe) ---------------- */
+const store = {
+  get(k,d){try{const v=localStorage.getItem("smg:"+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("smg:"+k,JSON.stringify(v))}catch(e){}}
+};
+let custom = store.get("custom",[]);
+let progress = store.get("progress",{}); // {verseId:{gameId:true}}
+const allVerses = () => SAMPLE.concat(custom);
+const allSets = () => { const s=new Set(); allVerses().forEach(v=>v.sets.forEach(x=>s.add(x))); return [...s]; };
+const byId = id => allVerses().find(v=>v.id===id);
+
+/* ---------------- Helpers ---------------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const words = t => t.trim().split(/\s+/);
+const norm = w => w.toLowerCase().replace(/[^a-z0-9']/g,"");
+const firstLetter = w => { const m=w.match(/^([^A-Za-z0-9]*)([A-Za-z0-9])(.*?)([^A-Za-z0-9]*)$/); return m? m[1]+m[2]+m[4] : w; };
+const SMALL = new Set("a an and the of to in that ye he she it is be as or for his her my thy thine i unto with by on at".split(" "));
+function chunks(text){
+  // split into phrases at punctuation, then cap phrase length
+  const parts = text.match(/[^,;:.?!—]+[,;:.?!—]*/g) || [text];
+  const out=[];
+  parts.forEach(p=>{ let w=words(p); while(w.length>7){ out.push(w.slice(0,5).join(" ")); w=w.slice(5);} if(w.length) out.push(w.join(" ")); });
+  // merge tiny pieces
+  const merged=[]; out.forEach(c=>{ if(merged.length && words(c).length<2) merged[merged.length-1]+=" "+c; else merged.push(c); });
+  return merged.map(s=>s.trim()).filter(Boolean);
+}
+function speak(text){
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=.9; speechSynthesis.speak(u);}catch(e){}
+}
+function mark(vid,game){ progress[vid]=progress[vid]||{}; progress[vid][game]=true; store.set("progress",progress); }
+function celebrate(){
+  const em=["⭐","🎉","✨","🌟","💛"];
+  for(let i=0;i<26;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=em[i%em.length];
+    d.style.left=Math.random()*100+"vw"; d.style.animationDuration=(1.6+Math.random()*1.6)+"s"; d.style.animationDelay=(Math.random()*.4)+"s";
+    document.body.appendChild(d); setTimeout(()=>d.remove(),3800); }
+}
+function bump(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+/* ---------------- State & routing ---------------- */
+const GAMES = [
+  {id:"flash", em:"🃏", name:"Flashcards", d:"Say it, then flip to check"},
+  {id:"letters", em:"🔤", name:"First Letters", d:"Words fade to first letters"},
+  {id:"scramble", em:"🧩", name:"Verse Builder", d:"Put the pieces in order"},
+  {id:"blanks", em:"✏️", name:"Fill the Blanks", d:"Tap the missing words"},
+  {id:"match", em:"🧠", name:"Memory Match", d:"Match references to phrases"}
+];
+const state = { set: store.get("set","All"), view:"home", verseId:null, game:null, usePhrase: store.get("usePhrase",true) };
+const app = $("#app");
+
+function go(view, extra={}){ Object.assign(state,{view},extra); render(); window.scrollTo(0,0); }
+function versesInSet(){ return state.set==="All"? allVerses() : allVerses().filter(v=>v.sets.includes(state.set)); }
+const practiceText = v => (state.usePhrase && v.key) ? v.key : v.text;
+
+function render(){
+  if(state.view==="home") return renderHome();
+  if(state.view==="verse") return renderVerse();
+  if(state.view==="game") return renderGame();
+}
+
+function renderHome(){
+  const sets=["All",...allSets()];
+  if(!sets.includes(state.set)) state.set="All";
+  const vs=versesInSet();
+  app.innerHTML = `
+    <div class="sets" role="toolbar" aria-label="Verse sets">${sets.map(s=>`<button class="settab" aria-pressed="${s===state.set}" data-set="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+    <div class="row" style="margin:12px 0 6px">
+      <h2 style="margin:0;flex:1">Pick a verse</h2>
+      <button class="btn" id="matchAll" ${vs.length<2?"disabled":""}>🧠 Memory Match this set</button>
+    </div>
+    <div class="verses">${vs.map(v=>{
+      const p=progress[v.id]||{}; const n=GAMES.filter(g=>p[g.id]).length;
+      return `<button class="verse" data-v="${v.id}">
+        <span><span class="tag" style="background:${WORKS[v.work]?.color||"var(--muted)"}">${esc(WORKS[v.work]?.name||"Other")}</span></span>
+        <span class="ref">${esc(v.ref)}</span>
+        <span class="kp scripture">${esc(v.key||v.text)}</span>
+        <span class="stars" aria-label="${n} of 5 games done">${"★".repeat(n)}${"☆".repeat(5-n)}</span>
+      </button>`}).join("")}</div>
+    <p class="foot">Stars show which games you've finished for each verse. Progress and added verses are saved on this device only.</p>`;
+  app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{state.set=b.dataset.set;store.set("set",state.set);renderHome();});
+  app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>go("verse",{verseId:b.dataset.v}));
+  $("#matchAll").onclick=()=>go("game",{game:"match",verseId:null});
+}
+
+function renderVerse(){
+  const v=byId(state.verseId); if(!v) return go("home");
+  const isCustom = custom.some(c=>c.id===v.id);
+  app.innerHTML = `
+    <div class="gamehead"><button class="btn ghost" id="back">‹ All verses</button></div>
+    <div class="card">
+      <div class="reflabel">${esc(v.ref)}</div>
+      <div class="versebox scripture">${esc(v.text)}</div>
+      ${v.key && v.key!==v.text ? `<p class="muted" style="margin:10px 0 0"><b>Key phrase:</b> <span class="scripture">${esc(v.key)}</span></p>`:""}
+      <div class="row" style="margin-top:12px">
+        <button class="btn secondary" id="say">🔊 Read aloud</button>
+        ${isCustom?`<span class="spacer"></span><button class="btn ghost" id="del" style="color:var(--bad)">Remove verse</button>`:""}
+      </div>
+    </div>
+    <h2>Choose a game</h2>
+    <div class="games">${GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="em">${g.em}</span><b>${g.name}</b><span class="d">${g.d}</span></button>`).join("")}</div>`;
+  $("#back").onclick=()=>go("home");
+  $("#say").onclick=()=>speak(v.ref+". "+v.text);
+  if(isCustom) $("#del").onclick=()=>{ if(confirm("Remove "+v.ref+"?")){ custom=custom.filter(c=>c.id!==v.id); store.set("custom",custom); go("home"); } };
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>go("game",{game:b.dataset.g}));
+}
+
+function gameShell(title, controls=""){
+  const v=byId(state.verseId);
+  const hasPhrase = v && v.key && v.key!==v.text && state.game!=="match";
+  app.innerHTML = `
+    <div class="gamehead">
+      <button class="btn ghost" id="back">‹ Back</button>
+      <h2>${title}</h2>
+      ${hasPhrase?`<div class="seg" role="group" aria-label="How much to practice"><button data-ph="1" aria-pressed="${state.usePhrase}">Key phrase</button><button data-ph="0" aria-pressed="${!state.usePhrase}">Whole verse</button></div>`:""}
+    </div>
+    ${controls}
+    <div id="stage"></div>
+    <div class="status" id="status" aria-live="polite"></div>`;
+  $("#back").onclick=()=>go(state.verseId?"verse":"home");
+  app.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{state.usePhrase=b.dataset.ph==="1";store.set("usePhrase",state.usePhrase);renderGame();});
+  return $("#stage");
+}
+function winScreen(stage,msg,again){
+  celebrate();
+  stage.insertAdjacentHTML("beforeend",`<div class="win"><div class="em">🎉</div><h3>${msg}</h3>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="again">Play again</button>
+    ${state.verseId?`<button class="btn secondary" id="other">Another game</button>`:""}</div></div>`);
+  $("#again").onclick=again; if(state.verseId) $("#other").onclick=()=>go("verse");
+}
+
+function renderGame(){
+  ({flash:gFlash,letters:gLetters,scramble:gScramble,blanks:gBlanks,match:gMatch})[state.game]();
+}
+
+/* ---------------- Game: Flashcards ---------------- */
+function gFlash(){
+  const pool = state.verseId? [byId(state.verseId)] : versesInSet();
+  // When opened from one verse, still let them flip through the rest of the set
+  const deck = state.verseId ? [byId(state.verseId), ...shuffle(versesInSet().filter(v=>v.id!==state.verseId))] : shuffle(pool);
+  let i=0, refFirst=true, known=0;
+  const stage=gameShell("🃏 Flashcards",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Card front"><button data-f="1" aria-pressed="true">Show reference</button><button data-f="0" aria-pressed="false">Show verse</button></div></div>`);
+  app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{refFirst=b.dataset.f==="1";app.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw();});
+  function draw(){
+    const v=deck[i]; const t=practiceText(v);
+    const front = refFirst? `<div class="big">${esc(v.ref)}</div><p class="muted">Can you say it?</p>` : `<div class="versebox scripture">${esc(t)}</div>`;
+    const back  = refFirst? `<div class="reflabel">${esc(v.ref)}</div><div class="versebox scripture">${esc(t)}</div>` : `<div class="big">${esc(v.ref)}</div>`;
+    stage.innerHTML = `
+      <div class="flip" id="fc"><div class="inner"><div class="face front">${front}<span class="hint">Tap to flip</span></div><div class="face back">${back}<span class="hint">Tap to flip back</span></div></div></div>
+      <div class="row"><span class="muted">Card ${i+1} of ${deck.length}</span><span class="spacer"></span>
+        <button class="btn secondary" id="say" aria-label="Read aloud">🔊</button>
+        <button class="btn secondary" id="again">Practice more</button>
+        <button class="btn" id="got">I know it ✓</button></div>`;
+    const fc=$("#fc"); fc.onclick=()=>fc.classList.toggle("on");
+    $("#say").onclick=()=>speak(v.ref+". "+t);
+    $("#again").onclick=()=>{ deck.push(deck[i]); next(); };
+    $("#got").onclick=()=>{ known++; mark(v.id,"flash"); next(); };
+  }
+  function next(){ i++; if(i>=deck.length){ stage.innerHTML=""; winScreen(stage,`You went through ${known} card${known===1?"":"s"}!`,gFlash);} else draw(); }
+  draw();
+}
+
+/* ---------------- Game: First letters (disappearing verse) ---------------- */
+function gLetters(){
+  const v=byId(state.verseId); const t=practiceText(v); const w=words(t);
+  const order = shuffle(w.map((_,k)=>k)); // which words hide first
+  let level=0; const LEVELS=[0,.25,.5,.75,1];
+  const stage=gameShell("🔤 First Letters");
+  function draw(){
+    const hideN=Math.round(LEVELS[level]*w.length); const hidden=new Set(order.slice(0,hideN));
+    stage.innerHTML = `<div class="card"><div class="reflabel">${esc(v.ref)}</div>
+      <div class="versebox scripture" id="vb">${w.map((x,k)=>hidden.has(k)?`<span class="tok hid" data-k="${k}" title="Tap to peek">${esc(firstLetter(x))}</span>`:`<span class="tok">${esc(x)}</span>`).join(" ")}</div></div>
+      <p class="muted" style="font-size:15px">Say the verse out loud. Tap a letter to peek at the word.</p>
+      <div class="row"><button class="btn secondary" id="less" ${level===0?"disabled":""}>Show more words</button><span class="spacer"></span>
+      <span class="muted">Level ${level+1} of ${LEVELS.length}</span>
+      <button class="btn" id="more">${level===LEVELS.length-1?"I said it all! 🎉":"Hide more words →"}</button></div>`;
+    stage.querySelectorAll(".tok.hid").forEach(s=>s.onclick=()=>{ const k=+s.dataset.k; const on=s.classList.toggle("peek"); s.textContent= on? w[k] : firstLetter(w[k]); });
+    $("#less").onclick=()=>{level--;draw();};
+    $("#more").onclick=()=>{ if(level===LEVELS.length-1){ mark(v.id,"letters"); stage.innerHTML=""; winScreen(stage,"You can say it with just the first letters!",gLetters);} else {level++;draw();} };
+  }
+  draw();
+}
+
+/* ---------------- Game: Verse builder (scramble) ---------------- */
+function gScramble(){
+  const v=byId(state.verseId); const t=practiceText(v);
+  let mode = store.get("scrMode", words(t).length>14?"phrases":"words");
+  const stage=gameShell("🧩 Verse Builder",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Piece size"><button data-m="words">Words</button><button data-m="phrases">Phrases</button></div></div>`);
+  app.querySelectorAll("[data-m]").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.m===mode); b.onclick=()=>{mode=b.dataset.m;store.set("scrMode",mode);app.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));start();}; });
+  function start(){
+    const pieces = mode==="words"? words(t) : chunks(t);
+    const items = pieces.map((p,k)=>({p,k}));
+    let mixed=shuffle(items); if(items.length>1) while(mixed.every((m,k)=>m.k===k)) mixed=shuffle(items);
+    let next=0, misses=0;
+    stage.innerHTML = `<div class="reflabel">${esc(v.ref)}</div><div class="built scripture" id="built" aria-live="polite"><span class="muted" style="font-family:Nunito,sans-serif">Tap the ${mode==="words"?"words":"pieces"} in order…</span></div>
+      <div class="bank" id="bank">${mixed.map(m=>`<button class="chip ${mode==="phrases"?"phrase":""}" data-k="${m.k}">${esc(m.p)}</button>`).join("")}</div>`;
+    const built=$("#built"), status=$("#status");
+    stage.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+      const k=+c.dataset.k;
+      // accept duplicates (same word appears twice)
+      if(k===next || norm(pieces[k])===norm(pieces[next]) && pieces[k]===pieces[next]){
+        if(next===0) built.innerHTML="";
+        built.insertAdjacentHTML("beforeend",(next? " ":"")+esc(pieces[next]));
+        c.classList.add("used"); next++; status.textContent="";
+        if(next===pieces.length){ mark(v.id,"scramble"); status.textContent = misses? `Done with ${misses} oops${misses===1?"":"es"}.` : "Perfect! No mistakes!"; winScreen(stage,"You built the verse!",start); }
+      } else { misses++; bump(c,"shake"); status.textContent="Not that one yet. Try another!"; }
+    });
+  }
+  start();
+}
+
+/* ---------------- Game: Fill in the blanks ---------------- */
+function gBlanks(){
+  const v=byId(state.verseId); const t=practiceText(v); const w=words(t);
+  let diff = store.get("blankDiff","easy");
+  const stage=gameShell("✏️ Fill the Blanks",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Difficulty"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div></div>`);
+  app.querySelectorAll("[data-d]").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.d===diff); b.onclick=()=>{diff=b.dataset.d;store.set("blankDiff",diff);app.querySelectorAll("[data-d]").forEach(x=>x.setAttribute("aria-pressed",x===b));start();}; });
+  function start(){
+    const big = w.map((x,k)=>k).filter(k=>!SMALL.has(norm(w[k])) && norm(w[k]).length>1);
+    const n = diff==="easy"? Math.min(3,big.length) : diff==="medium"? Math.max(3,Math.round(w.length*.3)) : Math.max(4,Math.round(w.length*.55));
+    const pool = diff==="hard"? w.map((_,k)=>k) : big;
+    const blanks = shuffle(pool).slice(0,Math.min(n,pool.length)).sort((a,b)=>a-b);
+    const bset=new Set(blanks); let filled=0, misses=0;
+    const strip = x => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g,"");
+    stage.innerHTML = `<div class="card"><div class="reflabel">${esc(v.ref)}</div><div class="versebox scripture">${w.map((x,k)=>{
+        if(!bset.has(k)) return esc(x);
+        const core=strip(x); const pre=x.slice(0,x.indexOf(core)); const post=x.slice(x.indexOf(core)+core.length);
+        return `${esc(pre)}<span class="blank" data-b="${k}">&nbsp;</span>${esc(post)}`; }).join(" ")}</div></div>
+      <div class="bank">${shuffle(blanks).map(k=>`<button class="chip" data-w="${esc(norm(w[k]))}">${esc(strip(w[k]))}</button>`).join("")}</div>`;
+    const status=$("#status");
+    const els=[...stage.querySelectorAll(".blank")];
+    const hl=()=>els.forEach((e,k)=>e.classList.toggle("next",k===filled)); hl();
+    stage.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+      const target=blanks[filled];
+      if(c.dataset.w===norm(w[target])){ els[filled].textContent=strip(w[target]); bump(els[filled],"pop"); c.classList.add("used"); filled++; hl(); status.textContent="";
+        if(filled===blanks.length){ mark(v.id,"blanks"); status.textContent=misses?`Finished with ${misses} oops${misses===1?"":"es"}.`:"Perfect!"; winScreen(stage,"All the blanks are filled!",start); }
+      } else { misses++; bump(c,"shake"); status.textContent="Hmm, that word goes somewhere else."; }
+    });
+  }
+  start();
+}
+
+/* ---------------- Game: Memory match ---------------- */
+function gMatch(){
+  const shortKey = v => { const k=v.key||v.text; const ws=words(k); return ws.length>12? ws.slice(0,10).join(" ")+"…" : k; };
+  let pool = versesInSet();
+  if(state.verseId){ const me=byId(state.verseId); pool=[me,...shuffle(pool.filter(x=>x.id!==me.id))]; } else pool=shuffle(pool);
+  const pick = pool.slice(0,6);
+  const stage=gameShell("🧠 Memory Match");
+  if(pick.length<2){ stage.innerHTML=`<p>Add at least two verses to this set to play.</p>`; return; }
+  const cards = shuffle(pick.flatMap(v=>[{v,kind:"ref"},{v,kind:"txt"}]));
+  let open=[], done=0, moves=0, lock=false;
+  stage.innerHTML = `<p class="muted" style="margin-top:0">Flip two cards. Match each reference with its phrase.</p>
+    <div class="grid">${cards.map((c,k)=>`<button class="mcard" data-k="${k}" aria-label="Hidden card">?</button>`).join("")}</div>`;
+  const status=$("#status");
+  const els=[...stage.querySelectorAll(".mcard")];
+  const show=(k)=>{ const c=cards[k], e=els[k]; e.classList.add("open",c.kind); e.innerHTML = c.kind==="ref"? esc(c.v.ref) : `<span class="txt">${esc(shortKey(c.v))}</span>`; e.setAttribute("aria-label",c.kind==="ref"?c.v.ref:shortKey(c.v)); };
+  const hide=(k)=>{ const e=els[k]; e.classList.remove("open","ref","txt"); e.textContent="?"; e.setAttribute("aria-label","Hidden card"); };
+  els.forEach((e,k)=>e.onclick=()=>{
+    if(lock||e.classList.contains("open")) return;
+    show(k); open.push(k);
+    if(open.length===2){ moves++; const [a,b]=open; open=[];
+      if(cards[a].v.id===cards[b].v.id && cards[a].kind!==cards[b].kind){ els[a].classList.add("done"); els[b].classList.add("done"); done++; status.textContent=`Match! ${cards[a].v.ref}`; speak(cards[a].v.ref);
+        if(done===pick.length){ pick.forEach(v=>mark(v.id,"match")); status.textContent=`All matched in ${moves} tries!`; winScreen(stage,`All matched in ${moves} tries!`,gMatch); }
+      } else { lock=true; status.textContent="Not a match. Remember where they are!"; setTimeout(()=>{hide(a);hide(b);lock=false;},1100); }
+    }
+  });
+}
+
+/* ---------------- Add verse ---------------- */
+const dlg=$("#addDlg");
+$("#addBtn").onclick=()=>{ $("#setList").innerHTML=allSets().map(s=>`<option value="${esc(s)}">`).join(""); $("#addForm").reset(); $("#fSet").value = state.set!=="All"?state.set:"My verses"; dlg.showModal(); };
+dlg.addEventListener("close",()=>{
+  if(dlg.returnValue!=="ok") return;
+  const ref=$("#fRef").value.trim(), text=$("#fText").value.trim().replace(/\s+/g," ");
+  if(!ref||!text) return;
+  const v={id:"c-"+Date.now(),ref,text,key:$("#fKey").value.trim()||"",work:"OTHER",sets:[$("#fSet").value.trim()||"My verses"]};
+  custom.push(v); store.set("custom",custom); state.set=v.sets[0]; store.set("set",state.set); go("verse",{verseId:v.id});
+});
+
+render();
+</script>
+</body>
+</html>
