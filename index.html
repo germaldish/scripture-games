@@ -234,6 +234,12 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
         <label class="note" style="display:flex;gap:.45rem;align-items:center;font-weight:700"><input type="checkbox" id="showVerses"> Show every verse, not just chapters</label>
         <div id="psgLinks" class="group" style="gap:.55rem"></div>
       </div>
+      <div class="card" id="cardLessons">
+        <h3>Lessons and videos</h3>
+        <p class="sub">This week's Come, Follow Me lesson, plus Seminary and Institute lessons, BibleProject videos and The Chosen episodes on the same chapters.</p>
+        <div class="links" id="cfmLink"></div>
+        <div id="lessonGroups" class="group" style="gap:.55rem"></div>
+      </div>
       <div class="card" id="cardPod">
         <h3>followHIM podcast</h3>
         <p class="sub">Hank Smith and John Bytheway with a guest scholar each week. This year's episode comes first; earlier years on the same chapters follow.</p>
@@ -732,6 +738,8 @@ function renderStudy(){
   ids.forEach(i=>{ const e=F.episodes[i]; const o=el("option",null,`${e.y} · ${e.n?"Episode "+e.n:"Special"} · ${e.t}`); o.value=i; pod.append(o); });
   const all=el("option",null,"Browse every episode for this book…"); all.value="all"; pod.append(all);
   renderPod();
+  // Lessons and videos
+  renderLessons();
   // Songs
   const list=$("#songList"); list.replaceChildren();
   const sids=(STUDY.songWeeks[YEAR.id]||{})[String(L)]||[];
@@ -740,6 +748,21 @@ function renderStudy(){
     const k=el("span","kind"+(g.b==="hy"?" hy":""), g.b==="hy"?`Hymn ${g.no}`:`Children's ${g.no}`); li.append(a,k); list.append(li); });
 }
 const helpGroups = () => STUDY.groups.map(g=>g.id);
+function renderLessons(){
+  const cfmBox=$("#cfmLink"), box=$("#lessonGroups"); cfmBox.replaceChildren(); box.replaceChildren();
+  const u=((STUDY.cfm||{})[YEAR.id]||{})[String(L)];
+  if(u) cfmBox.append(linkEl("Come, Follow Me lesson for this week", u));
+  const ids=((STUDY.lessonWeeks||{})[YEAR.id]||{})[String(L)]||[];
+  (STUDY.lessonSources||[]).forEach(src=>{
+    const mine=ids.filter(i=>STUDY.lessons[i].s===src.id); if(!mine.length) return;
+    box.append(el("div","glabel",src.label));
+    if(src.guess) box.append(el("p","note","Suggested episodes that touch these chapters. Prime Video may need a subscription."));
+    const ul=el("ul","songs");
+    mine.forEach(i=>{ const l=STUDY.lessons[i]; const li=el("li"); const a=el("a",null,l.t); a.href=l.u; a.target="_blank"; a.rel="noopener"; li.append(a); ul.append(li); });
+    box.append(ul);
+  });
+  if(!u && !ids.length) box.append(el("p","note","No lessons or videos for this week yet."));
+}
 function fillHelps(){
   const s=SCHED.find(x=>x.n===L), ps=$("#psgSel"), keep=ps.value;
   const has=passageOptions(ps, s.refs||[], ()=>true, $("#showVerses").checked);
