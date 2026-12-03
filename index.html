@@ -48,7 +48,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sun);outli
 
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.tabs .wrap{display:flex;gap:.35rem;overflow-x:auto;padding-block:.6rem;scrollbar-width:none}
+.tabs .wrap{display:flex;flex-wrap:wrap;gap:.35rem;padding-block:.6rem}
+@media (max-width:600px){.tabs{position:static}.tab{padding:.35rem .75rem;font-size:.88rem}}
 .tab{flex:0 0 auto;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:.4rem .9rem;font-weight:800;font-size:.92rem;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--sea);border-color:var(--sea);color:var(--surface)}
 
@@ -625,7 +626,7 @@ $("#newSearch").addEventListener("click",newSearch);
 let ALL=null, allLoading=false;
 async function loadAll(){
   if(ALL||allLoading) return; allLoading=true;
-  try { const r=await fetch(ALL_URL); ALL=(await r.json()).map(toItem); renderResults(); }
+  try { const r=await fetch(ALL_URL,{cache:"no-cache"}); ALL=(await r.json()).map(toItem); renderResults(); }
   catch(e){ $("#results").replaceChildren(el("p","note","The mastery list didn't load. You can still add any verse below.")); }
   allLoading=false;
 }
@@ -698,7 +699,7 @@ function providerLinks(box, value, groups){
 function renderStudy(){
   if(!STUDY || !YEAR) return;
   const s=SCHED.find(x=>x.n===L); const refs=s.refs||[];
-  $("#studyIntro").textContent = `${s.block} · ${fmtDate(s.start)} – ${fmtDate(s.end)}. Links open in a new tab.`;
+  $("#studyIntro").textContent = s.refs ? `${s.block} · ${fmtDate(s.start)} – ${fmtDate(s.end)}. Links open in a new tab.` : "Some study links need fresh data. Reload the page to see them.";
   // Scriptures
   const ps=$("#psgSel"), has=passageOptions(ps, refs, ()=>true);
   $("#cardScripture").hidden=!has;
@@ -740,11 +741,11 @@ function rebuild(){
 }
 showTab(location.hash.slice(1));
 (async()=>{
-  try { const r=await fetch("years.json"); if(!r.ok) throw 0; DATA=await r.json(); }
+  try { const r=await fetch("years.json",{cache:"no-cache"}); if(!r.ok) throw 0; DATA=await r.json(); }
   catch(e){ $("#heroBlock").textContent="The weekly schedule didn't load. Check your connection and reload the page."; return; }
   const now=findToday(); setYear(now.y.id); L=now.w.n;
   fillYearSelect(); fillWeekSelect(); rebuild();
-  try { const r=await fetch("study.json"); if(!r.ok) throw 0; STUDY=await r.json(); renderStudy(); }
+  try { const r=await fetch("study.json",{cache:"no-cache"}); if(!r.ok) throw 0; STUDY=await r.json(); renderStudy(); }
   catch(e){ $("#studyIntro").textContent="The study links didn't load. Check your connection and reload the page."; }
 })();
 </script>
