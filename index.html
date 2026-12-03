@@ -166,6 +166,27 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 .result small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.sm{padding:.35rem .7rem;font-size:.85rem}
 .two{display:grid;gap:.6rem}
+
+/* Study tab: weekly links (scripture, Bible tools, followHIM, songs) */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;display:grid;gap:.75rem}
+.card h3{font-size:1.25rem}
+.card .sub{margin:0;color:var(--muted);font-size:.92rem}
+.field{display:grid;gap:.3rem;min-width:0}
+.field label{font-weight:800;font-size:.85rem;color:var(--muted)}
+.field select{font:inherit;font-weight:700;width:100%;max-width:100%;min-width:0;border:2px solid var(--line);border-radius:10px;padding:.5rem .6rem;background:var(--bg);color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:.45rem}
+.lnk{display:inline-flex;align-items:center;gap:.35rem;text-decoration:none;font-weight:800;font-size:.92rem;border-radius:10px;padding:.45rem .8rem;background:var(--sea);color:var(--surface)}
+.lnk.alt{background:var(--sea-soft);color:var(--ink)}
+.lnk::after{content:"\2197";font-size:.85em;opacity:.8}
+.lnk:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.glabel{font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:.2rem 0 -.2rem}
+.songs{display:grid;gap:.45rem;margin:0;padding:0;list-style:none}
+.songs li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:12px;padding:.5rem .75rem;min-width:0}
+.songs a{color:var(--sea);font-weight:800;text-decoration:none;min-width:0}
+.songs a:hover{text-decoration:underline}
+.songs small{color:var(--muted);font-weight:700;white-space:nowrap}
+.songs .kind{font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:.1rem .5rem;border-radius:999px;background:var(--sun-soft);color:var(--ink);white-space:nowrap}
+.songs .kind.hy{background:var(--sea-soft)}
 </style>
 
 <header class="hero">
@@ -182,6 +203,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 <nav class="tabs" aria-label="Games">
   <div class="wrap" role="tablist">
     <button class="tab" role="tab" data-tab="verses">This week</button>
+    <button class="tab" role="tab" data-tab="study">Study links</button>
     <button class="tab" role="tab" data-tab="cards">Flashcards</button>
     <button class="tab" role="tab" data-tab="vanish">Disappearing words</button>
     <button class="tab" role="tab" data-tab="build">Verse builder</button>
@@ -197,6 +219,32 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
       <div class="group"><h3 class="gh">Learn this week</h3><div id="gFocus" class="group"></div></div>
       <div class="group"><h3 class="gh">Keep reviewing</h3><p class="note" style="margin:0">Mastery verses from earlier this year. A few different ones come back each week.</p><div id="gReview" class="group"></div></div>
       <div class="group"><h3 class="gh">Your own verses</h3><div id="gCustom" class="group"></div></div>
+    </section>
+
+    <section class="panel" id="panel-study" hidden>
+      <div class="panel-head"><h2>Study links</h2><p id="studyIntro">Everything for this week's reading in one place. Links open in a new tab.</p></div>
+      <div class="card" id="cardScripture">
+        <h3>Scriptures</h3>
+        <div class="field"><label for="psgSel">Go to a chapter or verse</label><select id="psgSel"></select></div>
+        <div class="links" id="psgLinks"></div>
+      </div>
+      <div class="card" id="cardBible" hidden>
+        <h3>Bible study tools</h3>
+        <p class="sub">Pick a chapter or verse, then choose a site. Every site opens the King James Version where it offers one.</p>
+        <div class="field"><label for="bibSel">Bible chapter or verse</label><select id="bibSel"></select></div>
+        <div id="bibLinks" class="group" style="gap:.55rem"></div>
+      </div>
+      <div class="card" id="cardPod">
+        <h3>followHIM podcast</h3>
+        <p class="sub">Hank Smith and John Bytheway with a guest scholar each week. This year's episode comes first; earlier years on the same chapters follow.</p>
+        <div class="field"><label for="podSel">Episode</label><select id="podSel"></select></div>
+        <div class="links" id="podLinks"></div>
+      </div>
+      <div class="card" id="cardSongs">
+        <h3>Songs for this week</h3>
+        <p class="sub">Hymns and Children's Songbook songs that fit this week's chapters. These are suggestions picked by scripture story and theme.</p>
+        <ul class="songs" id="songList"></ul>
+      </div>
     </section>
 
     <section class="panel" id="panel-cards" hidden>
@@ -362,7 +410,7 @@ function renderVerses(){
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["verses","cards","vanish","build","match","search","add"];
+const TABS = ["verses","study","cards","vanish","build","match","search","add"];
 function showTab(name){
   if(!TABS.includes(name)) name="verses";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
@@ -610,11 +658,85 @@ $("#cAdd").addEventListener("click",()=>{
   else $("#cMsg").textContent=`${ref} is already in this week's verses.`;
 });
 
+/* ---------- study links ---------- */
+let STUDY = null;
+const linkEl = (label, href, alt) => { const a=el("a","lnk"+(alt?" alt":""),label); a.href=href; a.target="_blank"; a.rel="noopener"; return a; };
+function passageOptions(sel, refs, filter){
+  sel.replaceChildren(); const B=STUDY.books, done=new Set();
+  refs.forEach(r=>{
+    const [bk,c,v1,v2]=r; const b=B[bk]; if(!b || !filter(b)) return;
+    const key=bk+"|"+c; if(done.has(key)) return; done.add(key);
+    const name=`${b.n} ${c}`; const g=document.createElement("optgroup"); g.label=name;
+    const whole=el("option",null,`${name} (whole ${b.w==="dc"?"section":"chapter"})`); whole.value=`${bk}|${c}|`; g.append(whole);
+    const n=b.vc[c-1]||0, a=v1||1, z=v2||n;
+    for(let v=a; v<=z && v<=n; v++){ const o=el("option",null,`${b.w==="dc"?"D&C":b.n} ${c}:${v}`); o.value=`${bk}|${c}|${v}`; g.append(o); }
+    sel.append(g);
+  });
+  return sel.options.length;
+}
+function fillTpl(tpl, bk, c, v){
+  const b=STUDY.books[bk], x=b.x||{};
+  let cc=c, vv=v;
+  if(tpl.includes("{sefaria}")) for(const m of STUDY.sefariaRemap||[]){
+    if(m.book===bk && m.chapter===c && (!m.fromVerse || (v && v>=m.fromVerse))){ cc=m.toChapter; if(v) vv=v+m.verseOffset; break; }
+  }
+  const ref = encodeURIComponent(`${x.name||b.n} ${c}${v?":"+v:""}`).replace(/%20/g,"+");
+  const t = {work:STUDY.workPath[b.w], book:b.s, c:cc, v:vv, ref, ...x};
+  return tpl.replace(/\{(\w+)\}/g,(_,k)=>t[k]!=null?t[k]:"");
+}
+function providerLinks(box, value, groups){
+  box.replaceChildren(); if(!value) return;
+  const [bk,cs,vs_]=value.split("|"); const c=+cs, v=vs_?+vs_:null, b=STUDY.books[bk];
+  groups.forEach(gid=>{
+    const ps=STUDY.providers.filter(p=>p.group===gid && p.works.includes(b.w)); if(!ps.length) return;
+    if(groups.length>1){ const g=STUDY.groups.find(g=>g.id===gid); box.append(el("div","glabel",g?g.label:gid)); }
+    const row=el("div","links");
+    ps.forEach(p=>{ const tpl=(v&&p.verse)?p.verse:p.chapter; const a=linkEl(p.label, fillTpl(tpl,bk,c,v), gid!=="scripture"&&gid!=="bible"); a.title=p.checked||""; row.append(a); });
+    box.append(row);
+  });
+}
+function renderStudy(){
+  if(!STUDY || !YEAR) return;
+  const s=SCHED.find(x=>x.n===L); const refs=s.refs||[];
+  $("#studyIntro").textContent = `${s.block} · ${fmtDate(s.start)} – ${fmtDate(s.end)}. Links open in a new tab.`;
+  // Scriptures
+  const ps=$("#psgSel"), has=passageOptions(ps, refs, ()=>true);
+  $("#cardScripture").hidden=!has;
+  providerLinks($("#psgLinks"), ps.value, ["scripture"]);
+  // Bible
+  const bs=$("#bibSel"), hasB=passageOptions(bs, refs, b=>b.w==="ot"||b.w==="nt");
+  $("#cardBible").hidden=!hasB;
+  if(hasB) providerLinks($("#bibLinks"), bs.value, STUDY.groups.map(g=>g.id).filter(g=>g!=="scripture"));
+  // followHIM
+  const F=STUDY.followhim, ids=(F.weeks[YEAR.id]||{})[String(L)]||[], pod=$("#podSel"); pod.replaceChildren();
+  ids.forEach(i=>{ const e=F.episodes[i]; const o=el("option",null,`${e.y} · ${e.n?"Episode "+e.n:"Special"} · ${e.t}`); o.value=i; pod.append(o); });
+  const all=el("option",null,"Browse every episode for this book…"); all.value="all"; pod.append(all);
+  renderPod();
+  // Songs
+  const list=$("#songList"); list.replaceChildren();
+  const sids=(STUDY.songWeeks[YEAR.id]||{})[String(L)]||[];
+  if(!sids.length) list.append(el("li",null,"No song picks for this week yet."));
+  sids.forEach(i=>{ const g=STUDY.songs[i]; const li=el("li"); const a=el("a",null,g.t); a.href=g.u; a.target="_blank"; a.rel="noopener";
+    const k=el("span","kind"+(g.b==="hy"?" hy":""), g.b==="hy"?`Hymn ${g.no}`:`Children's ${g.no}`); li.append(a,k); list.append(li); });
+}
+function renderPod(){
+  const F=STUDY.followhim, box=$("#podLinks"), v=$("#podSel").value; box.replaceChildren();
+  if(v==="all" || v===""){ box.append(linkEl("All followHIM episodes", F.base+(F.collections[YEAR.course]||""))); return; }
+  const e=F.episodes[+v], page=F.base+e.idx+"/";
+  e.yt.forEach((id,k)=>box.append(linkEl(e.yt.length>1?`Watch part ${k+1}`:"Watch", "https://www.youtube.com/watch?v="+encodeURIComponent(id))));
+  if(!e.yt.length) box.append(linkEl("Watch or listen", page));
+  e.sn.forEach((sn,k)=>box.append(linkEl(e.sn.length>1?`Show notes, part ${k+1}`:"Show notes", F.notesBase+sn+"/", true)));
+  box.append(linkEl("Episode page", page, true));
+}
+$("#psgSel").addEventListener("change",e=>providerLinks($("#psgLinks"), e.target.value, ["scripture"]));
+$("#bibSel").addEventListener("change",e=>providerLinks($("#bibLinks"), e.target.value, STUDY.groups.map(g=>g.id).filter(g=>g!=="scripture")));
+$("#podSel").addEventListener("change",renderPod);
+
 /* ---------- boot ---------- */
 function rebuild(){
   deck = weekDeck(L);
   cardIdx=0; vs.v=0; vs.hidden.clear(); vs.peek.clear(); bs.v=0;
-  renderHeader(); renderVerses(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
+  renderHeader(); renderVerses(); renderStudy(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
 }
 showTab(location.hash.slice(1));
 (async()=>{
@@ -622,6 +744,8 @@ showTab(location.hash.slice(1));
   catch(e){ $("#heroBlock").textContent="The weekly schedule didn't load. Check your connection and reload the page."; return; }
   const now=findToday(); setYear(now.y.id); L=now.w.n;
   fillYearSelect(); fillWeekSelect(); rebuild();
+  try { const r=await fetch("study.json"); if(!r.ok) throw 0; STUDY=await r.json(); renderStudy(); }
+  catch(e){ $("#studyIntro").textContent="The study links didn't load. Check your connection and reload the page."; }
 })();
 </script>
 
