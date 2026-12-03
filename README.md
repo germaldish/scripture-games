@@ -1,7 +1,10 @@
 # Scripture Mastery Games
 
-Free memorization games for learning scriptures with your family: flashcards, first letters, verse builder, fill the blanks, and memory match. It works on any phone or computer.
+Free scripture memorization games for families, organized around the Come, Follow Me schedule. Each week it picks the mastery verse that goes with that week's reading, plus a few earlier verses to review. The games are flashcards, disappearing words, verse builder, match game, and word search, and you can add any verse you like.
 
-The whole site is one file, `index.html`, with no build step. It is hosted free on GitHub Pages.
+- `index.html` is the whole site, with no build step.
+- `all-passages.json` holds all 155 Scripture Mastery and Doctrinal Mastery passages, which the "Add a verse" search uses.
 
-Bible text is the King James Version (public domain).
+Memorization games always use the full verse text. Key phrases only appear in the match game.
+
+Bible text is the King James Version (public domain). It is hosted free on GitHub Pages.

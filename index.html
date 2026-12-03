@@ -3,494 +3,621 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f5d8a">
-<title>Scripture Mastery Games</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#f7f3ec; --surface:#ffffff; --surface2:#f0ebe2; --ink:#1f2933; --muted:#5f6b76;
-  --brand:#2f5d8a; --brand-ink:#ffffff; --accent:#e0a526; --good:#2e8b57; --bad:#c0392b;
-  --line:#e3dccf; --shadow:0 2px 10px rgba(40,30,10,.08); --chip:#e8eef5; --chip-ink:#1d3d5c;
-  --ot:#8a5a2f; --nt:#2f6f8a; --bom:#3d7a3d; --dc:#7a3d6b; --pgp:#6b6b2f;
-}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#14181d; --surface:#1d232a; --surface2:#262d35; --ink:#e9edf1; --muted:#9aa6b2;
-  --brand:#6ea3d6; --brand-ink:#0e1620; --accent:#f0bd4f; --good:#5cc489; --bad:#ef7a6c;
-  --line:#2f3741; --shadow:0 2px 10px rgba(0,0,0,.35); --chip:#263546; --chip-ink:#cfe2f5;
-}}
-:root[data-theme="dark"]{
-  --bg:#14181d; --surface:#1d232a; --surface2:#262d35; --ink:#e9edf1; --muted:#9aa6b2;
-  --brand:#6ea3d6; --brand-ink:#0e1620; --accent:#f0bd4f; --good:#5cc489; --bad:#ef7a6c;
-  --line:#2f3741; --shadow:0 2px 10px rgba(0,0,0,.35); --chip:#263546; --chip-ink:#cfe2f5;
-}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
-header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);box-shadow:var(--shadow)}
-header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
-header.top h1{font-size:20px;margin:0;font-weight:800;flex:1;line-height:1.2}
-header.top h1 small{display:block;font-weight:600;font-size:13px;opacity:.85}
-.iconbtn{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:8px 12px;color:inherit;font-weight:700;min-height:40px}
-.scripture{font-family:Lora,Georgia,serif}
-.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:var(--brand);color:var(--brand-ink);min-height:44px}
-.btn.secondary{background:var(--surface2);color:var(--ink)}
-.btn.ghost{background:transparent;color:var(--brand);padding:8px 10px}
-.btn:disabled{opacity:.45;cursor:default}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.spacer{flex:1}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
-.muted{color:var(--muted)}
-h2{font-size:22px;margin:20px 0 10px}
-h3{margin:0 0 6px;font-size:18px}
-select,input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
-
-/* set tabs */
-.sets{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
-.sets::-webkit-scrollbar{display:none}
-.settab{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px}
-.settab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-
-/* verse list */
-.verses{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.verse{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:120px}
-.verse .ref{font-weight:800;font-size:18px}
-.verse .kp{font-size:15px;color:var(--muted)}
-.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;color:#fff;letter-spacing:.02em}
-.stars{font-size:14px;color:var(--accent);letter-spacing:1px;margin-top:auto}
-
-/* game chooser */
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
-.game{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;text-align:left;box-shadow:var(--shadow)}
-.game .em{font-size:30px;display:block}
-.game b{display:block;margin-top:4px}
-.game span.d{font-size:13px;color:var(--muted)}
-
-/* game area */
-.gamehead{display:flex;align-items:center;gap:10px;margin:14px 0 10px;flex-wrap:wrap}
-.gamehead h2{margin:0;font-size:20px;flex:1;min-width:160px}
-.seg{display:inline-flex;background:var(--surface2);border-radius:10px;padding:3px}
-.seg button{border:0;background:transparent;padding:7px 11px;border-radius:8px;font-weight:700;font-size:14px}
-.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow)}
-.versebox{font-size:21px;line-height:1.75}
-.reflabel{font-weight:800;color:var(--brand);margin-bottom:6px}
-
-/* flashcard */
-.flip{perspective:1200px;margin:6px 0 14px}
-.flip .inner{position:relative;min-height:280px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
-.flip.on .inner{transform:rotateY(180deg)}
-.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);overflow:auto}
-.flip .back{transform:rotateY(180deg)}
-.flip .big{font-size:34px;font-weight:800}
-.flip .hint{position:absolute;bottom:10px;font-size:13px;color:var(--muted)}
-
-/* tokens */
-.tok{display:inline-block;margin:2px 1px;padding:0 3px;border-radius:6px}
-.tok.hid{background:var(--chip);color:var(--chip-ink);cursor:pointer;font-family:Nunito,system-ui,sans-serif;font-weight:800;min-width:1.4em;text-align:center}
-.tok.peek{background:#fff3c4;color:#5a4300}
-.blank{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--muted);margin:0 3px;text-align:center;color:var(--good);font-weight:700}
-.blank.next{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:4px 4px 0 0}
-.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.chip{border:0;background:var(--chip);color:var(--chip-ink);border-radius:12px;padding:10px 14px;font-weight:800;font-size:17px;min-height:46px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
-.chip.used{visibility:hidden}
-.chip.phrase{font-family:Lora,Georgia,serif;font-weight:400;text-align:left}
-.built{min-height:90px;border:2px dashed var(--line);border-radius:14px;padding:12px;font-size:20px;line-height:1.7}
-.shake{animation:shake .35s}
-@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.pop{animation:pop .3s}
-@keyframes pop{50%{transform:scale(1.08)}}
-
-/* match */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
-.mcard{aspect-ratio:3/4;overflow:hidden;border:0;border-radius:14px;background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;padding:8px;box-shadow:var(--shadow);transition:transform .2s}
-.mcard.open{background:var(--surface);color:var(--ink);border:2px solid var(--brand);font-size:14px;line-height:1.3}
-.mcard.open.ref{font-size:17px}
-.mcard.done{background:color-mix(in srgb,var(--good) 18%,var(--surface));border-color:var(--good);opacity:.85}
-.mcard .txt{font-family:Lora,Georgia,serif;font-weight:400}
-
-.status{margin-top:14px;font-weight:700;min-height:1.5em}
-.win{text-align:center;padding:24px 10px}
-.win .em{font-size:54px}
-.confetti{position:fixed;top:-20px;font-size:24px;pointer-events:none;z-index:50;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
-dialog{border:0;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog .card{border:0;box-shadow:none}
-.hidden{display:none!important}
-.foot{margin-top:28px;font-size:13px;color:var(--muted)}
-</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<header class="top">
+<title>Scripture Mastery Week</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
+<style>
+/* Layout: a sea-blue header band with the week's reading, a sticky row of game tabs, one game panel at a time in a centered 760px column. */
+:root{
+  --bg:#EEF5F7; --surface:#FFFFFF; --ink:#0F2C3F; --muted:#4D6A7B;
+  --sea:#1F6F8B; --sea-deep:#164F66; --sea-soft:#D6EBF2; --sun:#F4A72C; --sun-soft:#FDEBC8;
+  --good:#2C8653; --good-soft:#D9F0E2; --bad:#C2473A; --line:#C9DCE3; --on-sea:#FFFFFF;
+  --f-display:"Fredoka","Nunito",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-scripture:"Literata",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1C26; --surface:#12293A; --ink:#E6F1F5; --muted:#9BB5C2;
+  --sea:#5BB4D4; --sea-deep:#0F3A4D; --sea-soft:#183F53; --sun:#F6B648; --sun-soft:#3B3019;
+  --good:#5CC28A; --good-soft:#173A28; --bad:#E57B6F; --line:#24465A; --on-sea:#FFFFFF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1C26; --surface:#12293A; --ink:#E6F1F5; --muted:#9BB5C2;
+  --sea:#5BB4D4; --sea-deep:#0F3A4D; --sea-soft:#183F53; --sun:#F6B648; --sun-soft:#3B3019;
+  --good:#5CC28A; --good-soft:#173A28; --bad:#E57B6F; --line:#24465A; --on-sea:#FFFFFF; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+.hero{background:var(--sea-deep);color:var(--on-sea);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2rem);position:relative;overflow:hidden}
+.hero .wrap{padding-block:0 3.2rem;position:relative;z-index:1}
+.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.85}
+.hero h1{font-size:clamp(2rem,6vw,3rem);font-weight:700;margin:.35rem 0 .5rem}
+.hero p{margin:0;max-width:60ch;opacity:.92}
+.reading{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem}
+.reading span{background:rgba(255,255,255,.14);border-radius:999px;padding:.2rem .75rem;font-weight:700;font-size:.9rem}
+.waves{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:46px;display:block}
+.waves path{fill:var(--bg)}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:.35rem;overflow-x:auto;padding-block:.6rem;scrollbar-width:none}
+.tab{flex:0 0 auto;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:.4rem .9rem;font-weight:800;font-size:.92rem;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--sea);border-color:var(--sea);color:var(--surface)}
+
+main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
+.panel{display:grid;gap:1rem}
+.panel-head{display:grid;gap:.25rem}
+.panel-head h2{font-size:1.6rem}
+.panel-head p{margin:0;color:var(--muted);max-width:62ch}
+
+.picker{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:.3rem .7rem;font-weight:700;font-size:.88rem}
+.chip[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-soft)}
+.chip .dot{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--good);margin-left:.35rem;vertical-align:middle}
+
+.btn{border:0;border-radius:12px;padding:.6rem 1rem;font-weight:800;background:var(--sea);color:var(--surface)}
+.btn.alt{background:var(--sea-soft);color:var(--ink)}
+.btn.sun{background:var(--sun);color:#3A2600}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.note{color:var(--muted);font-size:.92rem}
+
+/* Verse list */
+.verse{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;display:grid;gap:.6rem}
+.verse.star{border:2px solid var(--sun)}
+.verse-top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.verse h3{font-size:1.25rem;color:var(--sea)}
+.badge{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .55rem;border-radius:999px;background:var(--sun-soft);color:var(--ink)}
+.badge.known{background:var(--good-soft)}
+.scripture{font-family:var(--f-scripture);font-size:1.06rem;line-height:1.7;margin:0}
+.kid,.ask{margin:0;font-size:.95rem}
+.kid b,.ask b{font-family:var(--f-display);font-weight:600;color:var(--sea);margin-right:.25rem}
+
+/* Flashcards */
+.flip{perspective:1200px;cursor:pointer;border:0;background:none;padding:0;text-align:left;width:100%}
+.flip .inner{display:grid;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;padding:1.6rem 1.4rem;min-height:250px;display:grid;align-content:center;gap:.8rem}
+.front{background:var(--sea);color:var(--surface);text-align:center}
+.front .ref{font-family:var(--f-display);font-size:clamp(1.8rem,6vw,2.6rem);font-weight:700}
+.front .phrase{font-family:var(--f-scripture);font-style:italic;font-size:1.1rem;opacity:.95}
+.front .hint{font-size:.82rem;opacity:.8;font-weight:700}
+.back{background:var(--surface);border:2px solid var(--sea);transform:rotateY(180deg)}
+.back .ref{font-family:var(--f-display);color:var(--sea);font-weight:600}
+.count{font-family:var(--f-display);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Disappearing words */
+.board{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.2rem}
+.board .scripture{font-size:1.15rem;line-height:2.1}
+.w{display:inline;border-radius:6px;padding:0 .08em}
+.w.gone{background:var(--sea-soft);color:transparent;cursor:pointer;user-select:none}
+.w.gone.letters{color:var(--sea)}
+.w.gone.peek{color:var(--ink);background:var(--sun-soft)}
+
+/* Builder */
+.built{min-height:4.5rem;background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:1rem;font-family:var(--f-scripture);font-size:1.1rem;line-height:1.8}
+.built .placeholder{color:var(--muted);font-family:var(--f-body);font-size:.95rem}
+.built span{animation:pop .25s ease-out}
+.pieces{display:flex;flex-wrap:wrap;gap:.45rem}
+.piece{border:2px solid var(--sea);background:var(--surface);border-radius:10px;padding:.35rem .7rem;font-family:var(--f-scripture);font-size:1rem}
+.piece.used{visibility:hidden}
+.piece.wrong{animation:shake .35s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.win{background:var(--good-soft);border-radius:14px;padding:.8rem 1rem;font-weight:800}
+
+/* Match */
+.grid-match{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+@media (max-width:560px){.grid-match{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mcard{border:0;border-radius:14px;min-height:104px;padding:.55rem;background:var(--sea);color:var(--surface);font-weight:800;font-size:.86rem;line-height:1.3;display:grid;place-items:center;text-align:center}
+.mcard .qm{font-family:var(--f-display);font-size:1.8rem;opacity:.6}
+.mcard.up{background:var(--surface);color:var(--ink);border:2px solid var(--sea)}
+.mcard.up.ref{font-family:var(--f-display);font-size:1.05rem;color:var(--sea)}
+.mcard.up.phr{font-family:var(--f-scripture);font-weight:400;font-style:italic}
+.mcard.done{background:var(--good-soft);border-color:var(--good)}
+
+/* Word search */
+.ws{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.6rem;max-width:520px;width:100%}
+.cell{aspect-ratio:1;border:0;border-radius:7px;background:transparent;font-family:var(--f-display);font-weight:600;font-size:clamp(.85rem,3.6vw,1.2rem);display:grid;place-items:center;padding:0}
+.cell.sel{background:var(--sun);color:#3A2600}
+.cell.found{background:var(--good-soft);color:var(--good)}
+.words{display:flex;flex-wrap:wrap;gap:.4rem}
+.words span{font-weight:800;letter-spacing:.05em;padding:.15rem .6rem;border-radius:8px;background:var(--sea-soft);font-size:.88rem}
+.words span.got{text-decoration:line-through;background:var(--good-soft);color:var(--good)}
+
+/* About */
+.about{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.3rem;display:grid;gap:.6rem}
+.about h2{font-size:1.25rem}
+.about ul{margin:0;padding-left:1.2rem;display:grid;gap:.3rem}
+.about p{margin:0}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+.weekbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem}
+.weekbar label{font-weight:800;font-size:.85rem;opacity:.9}
+.weekbar select{font:inherit;font-weight:700;border-radius:10px;border:0;padding:.35rem .6rem;max-width:100%;background:var(--surface);color:var(--ink)}
+.focusline{margin-top:.9rem;font-family:var(--f-display);font-size:1.15rem}
+.focusline b{color:var(--sun)}
+.group{display:grid;gap:.75rem}
+.group h3.gh{font-size:1.05rem;color:var(--muted);font-family:var(--f-body);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.group .empty{color:var(--muted);margin:0}
+.lists{font-size:.8rem;color:var(--muted);font-weight:700}
+.vn{font-family:var(--f-body);font-size:.7em;font-weight:800;color:var(--sea);vertical-align:super;margin-right:.15em}
+.keyp{margin:0;font-weight:700}
+.x{border:0;background:none;color:var(--muted);font-weight:800;font-size:.85rem;text-decoration:underline}
+.add{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;display:grid;gap:.8rem}
+.add h3{font-size:1.2rem}
+.add input,.add textarea{font:inherit;width:100%;border:2px solid var(--line);border-radius:10px;padding:.5rem .7rem;background:var(--bg);color:var(--ink)}
+.add textarea{min-height:5rem;font-family:var(--f-scripture)}
+.results{display:grid;gap:.35rem;max-height:260px;overflow-y:auto}
+.result{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:10px;padding:.45rem .7rem}
+.result{min-width:0}
+.result div{min-width:0;flex:1}
+[hidden]{display:none!important}
+.result small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.sm{padding:.35rem .7rem;font-size:.85rem}
+.two{display:grid;gap:.6rem}
+</style>
+
+<header class="hero">
   <div class="wrap">
-    <h1>Scripture Mastery Games<small id="subtitle">Learn verses together, a little each day</small></h1>
-    <button class="iconbtn" id="addBtn" aria-label="Add a verse">＋ Verse</button>
+    <div class="eyebrow" id="eyebrow">Come, Follow Me · Old Testament 2026</div>
+    <h1 id="heroTitle">Scripture Mastery Week</h1>
+    <p id="heroBlock"></p>
+    <div class="focusline" id="focusLine"></div>
+    <div class="weekbar"><label for="weekSel">Week</label><select id="weekSel"></select></div>
   </div>
+  <svg class="waves" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C150 6 300 6 450 24 S750 44 900 24 S1110 6 1200 20 V46 H0Z"/></svg>
 </header>
 
-<main class="wrap" id="app"></main>
+<nav class="tabs" aria-label="Games">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-tab="verses">This week</button>
+    <button class="tab" role="tab" data-tab="cards">Flashcards</button>
+    <button class="tab" role="tab" data-tab="vanish">Disappearing words</button>
+    <button class="tab" role="tab" data-tab="build">Verse builder</button>
+    <button class="tab" role="tab" data-tab="match">Match game</button>
+    <button class="tab" role="tab" data-tab="search">Word search</button>
+    <button class="tab" role="tab" data-tab="add">Add a verse</button>
+  </div>
+</nav>
 
-<dialog id="addDlg">
-  <form class="card" method="dialog" id="addForm">
-    <h3>Add your own verse</h3>
-    <p class="muted" style="margin:0;font-size:14px">Saved on this device. Great for this week's Come, Follow Me reading.</p>
-    <label for="fRef">Reference</label>
-    <input id="fRef" required placeholder="e.g. Genesis 1:3">
-    <label for="fText">Verse text</label>
-    <textarea id="fText" rows="5" required placeholder="Paste the verse here"></textarea>
-    <label for="fKey">Key phrase (optional, shorter part kids can start with)</label>
-    <input id="fKey" placeholder="e.g. Let there be light">
-    <label for="fSet">Set</label>
-    <input id="fSet" list="setList" placeholder="My verses">
-    <datalist id="setList"></datalist>
-    <div class="row" style="margin-top:16px">
-      <button class="btn secondary" value="cancel" formnovalidate>Cancel</button>
-      <span class="spacer"></span>
-      <button class="btn" value="ok" id="addOk">Save verse</button>
-    </div>
-  </form>
-</dialog>
+<main>
+  <div class="wrap">
+    <section class="panel" id="panel-verses">
+      <div class="group"><h3 class="gh">Learn this week</h3><div id="gFocus" class="group"></div></div>
+      <div class="group"><h3 class="gh">Keep reviewing</h3><p class="note" style="margin:0">Mastery verses from earlier this year. A few different ones come back each week.</p><div id="gReview" class="group"></div></div>
+      <div class="group"><h3 class="gh">Your own verses</h3><div id="gCustom" class="group"></div></div>
+    </section>
+
+    <section class="panel" id="panel-cards" hidden>
+      <div class="panel-head"><h2>Flashcards</h2><p>Read the reference. Try to say the whole verse, then tap the card to check.</p></div>
+      <button class="flip" id="flip" aria-label="Flip card"><div class="inner"><div class="face front" id="cardFront"></div><div class="face back" id="cardBack"></div></div></button>
+      <div class="row" style="justify-content:space-between">
+        <div class="row"><button class="btn alt" id="prevCard">Previous</button><button class="btn alt" id="nextCard">Next</button></div>
+        <span class="count" id="cardCount"></span>
+      </div>
+      <div class="row"><button class="btn" id="knowIt">I know it</button><button class="btn alt" id="learning">Still learning</button></div>
+    </section>
+
+    <section class="panel" id="panel-vanish" hidden>
+      <div class="panel-head"><h2>Disappearing words</h2><p>Say the verse out loud together. Hide a few words and say it again. Keep going until the whole verse is gone. Tap a hidden word to peek.</p></div>
+      <div class="picker" id="vanishPick"></div>
+      <div class="board"><p class="scripture" id="vanishText"></p></div>
+      <div class="row"><button class="btn sun" id="hideMore">Hide 3 more</button><button class="btn alt" id="letters">Show first letters</button><button class="btn alt" id="resetVanish">Start over</button></div>
+      <span class="note" id="vanishCount"></span>
+    </section>
+
+    <section class="panel" id="panel-build" hidden>
+      <div class="panel-head"><h2>Verse builder</h2><p>The verse got all mixed up. Tap the pieces in the right order to put it back together.</p></div>
+      <div class="picker" id="buildPick"></div>
+      <div class="row"><button class="chip" id="modePhrase" aria-pressed="true">Easier: phrases</button><button class="chip" id="modeWord" aria-pressed="false">Harder: every word</button></div>
+      <div class="built" id="built"></div>
+      <div class="pieces" id="pieces"></div>
+      <div class="row"><button class="btn alt" id="resetBuild">Mix it up again</button><span class="note" id="buildNote"></span></div>
+    </section>
+
+    <section class="panel" id="panel-match" hidden>
+      <div class="panel-head"><h2>Match game</h2><p>Flip two cards at a time. Match each reference to its key phrase. Take turns!</p></div>
+      <div class="grid-match" id="matchGrid"></div>
+      <div class="row"><button class="btn alt" id="resetMatch">New game</button><span class="count" id="matchCount"></span></div>
+    </section>
+
+    <section class="panel" id="panel-search" hidden>
+      <div class="panel-head"><h2>Word search</h2><p>Every word comes from this week's verses. Tap the first letter of a word, then its last letter. Words go across, down or slanting.</p></div>
+      <div class="words" id="wordList"></div>
+      <div class="ws" id="wsGrid"></div>
+      <div class="row"><button class="btn alt" id="newSearch">New puzzle</button><span class="note" id="searchNote"></span></div>
+    </section>
+
+    <section class="panel" id="panel-add" hidden>
+      <div class="panel-head"><h2>Add a verse</h2><p>Want to learn something that isn't on this week's list? Add it here and it joins every game.</p></div>
+      <div class="add">
+        <h3>From the mastery lists</h3>
+        <label class="note" for="q">Search all 155 Scripture Mastery and Doctrinal Mastery passages by reference or words</label>
+        <input id="q" type="search" placeholder="Try “John 3:16” or “light”" autocomplete="off">
+        <div class="results" id="results"><p class="note" style="margin:0">Loading the list…</p></div>
+      </div>
+      <div class="add">
+        <h3>Any other verse</h3>
+        <div class="two">
+          <input id="cRef" type="text" placeholder="Reference, like Micah 6:8" autocomplete="off">
+          <textarea id="cText" placeholder="Paste the verse text here"></textarea>
+          <input id="cKey" type="text" placeholder="Short phrase for the match game (optional)" autocomplete="off">
+        </div>
+        <div class="row"><button class="btn" id="cAdd">Add verse</button><span class="note" id="cMsg"></span></div>
+      </div>
+    </section>
+
+    <section class="about">
+      <h2>How each week is chosen</h2>
+      <p>The default verses come from the Church's Old Testament Scripture Mastery and Doctrinal Mastery lists. Each one is placed in the Come, Follow Me week where its chapter is read.</p>
+      <ul>
+        <li>A new mastery verse is the one to learn for the week it's read and the week after.</li>
+        <li>In weeks with no new mastery verse, keep working on the most recent one.</li>
+        <li>Four earlier verses come back for review each week, taking turns so every verse returns about once a month.</li>
+        <li>Verses you add yourself, and your "I know it" marks, are saved on this device only.</li>
+      </ul>
+    </section>
+  </div>
+</main>
 
 <script>
-/* ---------------- Data ----------------
-   Each verse: { id, ref, work, text, key, sets:[...] }
-   work: OT | NT | BOM | DC | PGP | OTHER (any text can be added later).
-   Bible text is King James Version (public domain). */
-const WORKS = {
-  OT:{name:"Old Testament",color:"var(--ot)"}, NT:{name:"New Testament",color:"var(--nt)"},
-  BOM:{name:"Book of Mormon",color:"var(--bom)"}, DC:{name:"Doctrine and Covenants",color:"var(--dc)"},
-  PGP:{name:"Pearl of Great Price",color:"var(--pgp)"}, OTHER:{name:"Other",color:"var(--muted)"}
-};
-const SAMPLE = [
-  {id:"moses-1-39",ref:"Moses 1:39",work:"PGP",sets:["Old Testament 2026"],
-   text:"For behold, this is my work and my glory—to bring to pass the immortality and eternal life of man.",
-   key:"This is my work and my glory—to bring to pass the immortality and eternal life of man."},
-  {id:"moses-7-18",ref:"Moses 7:18",work:"PGP",sets:["Old Testament 2026"],
-   text:"And the Lord called his people Zion, because they were of one heart and one mind, and dwelt in righteousness; and there was no poor among them.",
-   key:"The Lord called his people Zion, because they were of one heart and one mind."},
-  {id:"gen-1-27",ref:"Genesis 1:27",work:"OT",sets:["Old Testament 2026"],
-   text:"So God created man in his own image, in the image of God created he him; male and female created he them.",
-   key:"God created man in his own image."},
-  {id:"josh-24-15",ref:"Joshua 24:15",work:"OT",sets:["Old Testament 2026"],
-   text:"And if it seem evil unto you to serve the Lord, choose you this day whom ye will serve; whether the gods which your fathers served that were on the other side of the flood, or the gods of the Amorites, in whose land ye dwell: but as for me and my house, we will serve the Lord.",
-   key:"Choose you this day whom ye will serve; but as for me and my house, we will serve the Lord."},
-  {id:"ps-24-3-4",ref:"Psalm 24:3–4",work:"OT",sets:["Old Testament 2026"],
-   text:"Who shall ascend into the hill of the Lord? or who shall stand in his holy place? He that hath clean hands, and a pure heart; who hath not lifted up his soul unto vanity, nor sworn deceitfully.",
-   key:"Who shall stand in his holy place? He that hath clean hands, and a pure heart."},
-  {id:"prov-3-5-6",ref:"Proverbs 3:5–6",work:"OT",sets:["Old Testament 2026","Family favorites"],
-   text:"Trust in the Lord with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.",
-   key:"Trust in the Lord with all thine heart; and lean not unto thine own understanding."},
-  {id:"isa-1-18",ref:"Isaiah 1:18",work:"OT",sets:["Old Testament 2026"],
-   text:"Come now, and let us reason together, saith the Lord: though your sins be as scarlet, they shall be as white as snow; though they be red like crimson, they shall be as wool.",
-   key:"Though your sins be as scarlet, they shall be as white as snow."},
-  {id:"john-3-16",ref:"John 3:16",work:"NT",sets:["Family favorites"],
-   text:"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
-   key:"For God so loved the world, that he gave his only begotten Son."},
-  {id:"matt-5-16",ref:"Matthew 5:16",work:"NT",sets:["Family favorites"],
-   text:"Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.",
-   key:"Let your light so shine before men."},
-  {id:"1ne-3-7",ref:"1 Nephi 3:7",work:"BOM",sets:["Family favorites"],
-   text:"And it came to pass that I, Nephi, said unto my father: I will go and do the things which the Lord hath commanded, for I know that the Lord giveth no commandments unto the children of men, save he shall prepare a way for them that they may accomplish the thing which he commandeth them.",
-   key:"I will go and do the things which the Lord hath commanded."},
-  {id:"2ne-2-25",ref:"2 Nephi 2:25",work:"BOM",sets:["Family favorites"],
-   text:"Adam fell that men might be; and men are, that they might have joy.",
-   key:"Adam fell that men might be; and men are, that they might have joy."},
-  {id:"mosiah-2-17",ref:"Mosiah 2:17",work:"BOM",sets:["Family favorites"],
-   text:"And behold, I tell you these things that ye may learn wisdom; that ye may learn that when ye are in the service of your fellow beings ye are only in the service of your God.",
-   key:"When ye are in the service of your fellow beings ye are only in the service of your God."},
-  {id:"alma-37-6",ref:"Alma 37:6",work:"BOM",sets:["Family favorites"],
-   text:"Now ye may suppose that this is foolishness in me; but behold I say unto you, that by small and simple things are great things brought to pass; and small means in many instances doth confound the wise.",
-   key:"By small and simple things are great things brought to pass."},
-  {id:"dc-19-23",ref:"D&C 19:23",work:"DC",sets:["Family favorites"],
-   text:"Learn of me, and listen to my words; walk in the meekness of my Spirit, and you shall have peace in me.",
-   key:"Learn of me, and listen to my words; walk in the meekness of my Spirit, and you shall have peace in me."}
-];
+const DATA = {"year":"Old Testament 2026","schedule":[{"lesson":2,"start":"2026-01-05","end":"2026-01-11","block":"Moses 1; Abraham 3"},{"lesson":3,"start":"2026-01-12","end":"2026-01-18","block":"Genesis 1–2; Moses 2–3; Abraham 4–5"},{"lesson":4,"start":"2026-01-19","end":"2026-01-25","block":"Genesis 3–4; Moses 4–5"},{"lesson":5,"start":"2026-01-26","end":"2026-02-01","block":"Genesis 5; Moses 6"},{"lesson":6,"start":"2026-02-02","end":"2026-02-08","block":"Moses 7"},{"lesson":7,"start":"2026-02-09","end":"2026-02-15","block":"Genesis 6–11; Moses 8"},{"lesson":8,"start":"2026-02-16","end":"2026-02-22","block":"Genesis 12–17; Abraham 1–2"},{"lesson":9,"start":"2026-02-23","end":"2026-03-01","block":"Genesis 18–23"},{"lesson":10,"start":"2026-03-02","end":"2026-03-08","block":"Genesis 24–33"},{"lesson":11,"start":"2026-03-09","end":"2026-03-15","block":"Genesis 37–41"},{"lesson":12,"start":"2026-03-16","end":"2026-03-22","block":"Genesis 42–50"},{"lesson":13,"start":"2026-03-23","end":"2026-03-29","block":"Exodus 1–6"},{"lesson":14,"start":"2026-03-30","end":"2026-04-05","block":"Easter"},{"lesson":15,"start":"2026-04-06","end":"2026-04-12","block":"Exodus 7–13"},{"lesson":16,"start":"2026-04-13","end":"2026-04-19","block":"Exodus 14–18"},{"lesson":17,"start":"2026-04-20","end":"2026-04-26","block":"Exodus 19–20; 24; 31–34"},{"lesson":18,"start":"2026-04-27","end":"2026-05-03","block":"Exodus 35–40; Leviticus 1; 4; 16; 19"},{"lesson":19,"start":"2026-05-04","end":"2026-05-10","block":"Numbers 11–14; 20–24; 27"},{"lesson":20,"start":"2026-05-11","end":"2026-05-17","block":"Deuteronomy 6–8; 15; 18; 29–30; 34"},{"lesson":21,"start":"2026-05-18","end":"2026-05-24","block":"Joshua 1–8; 23–24"},{"lesson":22,"start":"2026-05-25","end":"2026-05-31","block":"Judges 2–4; 6–8; 13–16"},{"lesson":23,"start":"2026-06-01","end":"2026-06-07","block":"Ruth; 1 Samuel 1–7"},{"lesson":24,"start":"2026-06-08","end":"2026-06-14","block":"1 Samuel 8–10; 13; 15–16"},{"lesson":25,"start":"2026-06-15","end":"2026-06-21","block":"1 Samuel 17–18; 24–26; 2 Samuel 5–7"},{"lesson":26,"start":"2026-06-22","end":"2026-06-28","block":"2 Samuel 11–12; 1 Kings 3; 6–9; 11"},{"lesson":27,"start":"2026-06-29","end":"2026-07-05","block":"1 Kings 12–13; 17–22"},{"lesson":28,"start":"2026-07-06","end":"2026-07-12","block":"2 Kings 2–7"},{"lesson":29,"start":"2026-07-13","end":"2026-07-19","block":"2 Kings 16–25"},{"lesson":30,"start":"2026-07-20","end":"2026-07-26","block":"2 Chronicles 14–20; 26; 30"},{"lesson":31,"start":"2026-07-27","end":"2026-08-02","block":"Ezra 1; 3–7; Nehemiah 2; 4–6; 8"},{"lesson":32,"start":"2026-08-03","end":"2026-08-09","block":"Esther"},{"lesson":33,"start":"2026-08-10","end":"2026-08-16","block":"Job 1–3; 12–14; 19; 21–24; 38–40; 42"},{"lesson":34,"start":"2026-08-17","end":"2026-08-23","block":"Psalms 1–2; 8; 19–33; 40; 46"},{"lesson":35,"start":"2026-08-24","end":"2026-08-30","block":"Psalms 49–51; 61–66; 69–72; 77–78; 85–86"},{"lesson":36,"start":"2026-08-31","end":"2026-09-06","block":"Psalms 102–103; 110; 116–119; 127–128; 135–139; 146–150"},{"lesson":37,"start":"2026-09-07","end":"2026-09-13","block":"Proverbs 1–4; 15–16; 22; 31; Ecclesiastes 1–3; 11–12"},{"lesson":38,"start":"2026-09-14","end":"2026-09-20","block":"Isaiah 1–12"},{"lesson":39,"start":"2026-09-21","end":"2026-09-27","block":"Isaiah 13–14; 22; 24–30; 35"},{"lesson":40,"start":"2026-09-28","end":"2026-10-04","block":"Isaiah 40–49"},{"lesson":41,"start":"2026-10-05","end":"2026-10-11","block":"Isaiah 50–57"},{"lesson":42,"start":"2026-10-12","end":"2026-10-18","block":"Isaiah 58–66"},{"lesson":43,"start":"2026-10-19","end":"2026-10-25","block":"Jeremiah 1–3; 7; 16–18; 20"},{"lesson":44,"start":"2026-10-26","end":"2026-11-01","block":"Jeremiah 31–33; 36–39; Lamentations 1; 3"},{"lesson":45,"start":"2026-11-02","end":"2026-11-08","block":"Ezekiel 1–3; 33–34; 36–37; 47"},{"lesson":46,"start":"2026-11-09","end":"2026-11-15","block":"Daniel 1–7"},{"lesson":47,"start":"2026-11-16","end":"2026-11-22","block":"Hosea 1–6; 10–14; Joel"},{"lesson":48,"start":"2026-11-23","end":"2026-11-29","block":"Amos; Obadiah; Jonah"},{"lesson":49,"start":"2026-11-30","end":"2026-12-06","block":"Micah; Nahum; Habakkuk; Zephaniah"},{"lesson":50,"start":"2026-12-07","end":"2026-12-13","block":"Haggai 1–2; Zechariah 1–4; 7–14"},{"lesson":51,"start":"2026-12-14","end":"2026-12-20","block":"Malachi"},{"lesson":52,"start":"2026-12-21","end":"2026-12-27","block":"Christmas"}],"passages":[{"id":"abr-3-22-23","ref":"Abraham 3:22–23","key":"As spirits we \"were organized before the world was.\"","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[22,"Now the Lord had shown unto me, Abraham, the intelligences that were organized before the world was; and among all these there were many of the noble and great ones;"],[23,"And God saw these souls that they were good, and he stood in the midst of them, and he said: These I will make my rulers; for he stood among those that were spirits, and he saw that they were good; and he said unto me: Abraham, thou art one of them; thou wast chosen before thou wast born."]],"week":2},{"id":"moses-1-39","ref":"Moses 1:39","key":"This is my work and my glory—to bring to pass the immortality and eternal life of man.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[39,"For behold, this is my work and my glory—to bring to pass the immortality and eternal life of man."]],"week":2},{"id":"gen-1-26-27","ref":"Genesis 1:26–27","key":"God created man in his own image.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[26,"And God said, Let us make man in our image, after our likeness: and let them have dominion over the fish of the sea, and over the fowl of the air, and over the cattle, and over all the earth, and over every creeping thing that creepeth upon the earth."],[27,"So God created man in his own image, in the image of God created he him; male and female created he them."]],"week":3},{"id":"gen-2-24","ref":"Genesis 2:24","key":"A man … shall cleave unto his wife: and they shall be one.","kq":true,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[24,"Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be one flesh."]],"week":3},{"id":"moses-7-18","ref":"Moses 7:18","key":"The Lord called his people Zion, because they were of one heart and one mind.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[18,"And the Lord called his people ZION, because they were of one heart and one mind, and dwelt in righteousness; and there was no poor among them."]],"week":6},{"id":"abr-2-9-11","ref":"Abraham 2:9–11","key":"The Lord promised Abraham that his seed would \"bear this ministry and Priesthood unto all nations.\"","kq":false,"lists":["doctrinal-mastery"],"course":"ot","v":[[9,"And I will make of thee a great nation, and I will bless thee above measure, and make thy name great among all nations, and thou shalt be a blessing unto thy seed after thee, that in their hands they shall bear this ministry and Priesthood unto all nations;"],[10,"And I will bless them through thy name; for as many as receive this Gospel shall be called after thy name, and shall be accounted thy seed, and shall rise up and bless thee, as their father;"],[11,"And I will bless them that bless thee, and curse them that curse thee; and in thee (that is, in thy Priesthood) and in thy seed (that is, thy Priesthood), for I give unto thee a promise that this right shall continue in thee, and in thy seed after thee (that is to say, the literal seed, or the seed of the body) shall all the families of the earth be blessed, even with the blessings of the Gospel, which are the blessings of salvation, even of life eternal."]],"week":8},{"id":"gen-39-9","ref":"Genesis 39:9","key":"How then can I do this great wickedness, and sin against God?","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[9,"There is none greater in this house than I; neither hath he kept back any thing from me but thee, because thou art his wife: how then can I do this great wickedness, and sin against God?"]],"week":11},{"id":"ex-20-3-17","ref":"Exodus 20:3–17","key":"The Ten Commandments","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[3,"Thou shalt have no other gods before me."],[4,"Thou shalt not make unto thee any graven image, or any likeness of any thing that is in heaven above, or that is in the earth beneath, or that is in the water under the earth:"],[5,"Thou shalt not bow down thyself to them, nor serve them: for I the LORD thy God am a jealous God, visiting the iniquity of the fathers upon the children unto the third and fourth generation of them that hate me;"],[6,"And shewing mercy unto thousands of them that love me, and keep my commandments."],[7,"Thou shalt not take the name of the LORD thy God in vain; for the LORD will not hold him guiltless that taketh his name in vain."],[8,"Remember the sabbath day, to keep it holy."],[9,"Six days shalt thou labour, and do all thy work:"],[10,"But the seventh day is the sabbath of the LORD thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor thy cattle, nor thy stranger that is within thy gates:"],[11,"For in six days the LORD made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the LORD blessed the sabbath day, and hallowed it."],[12,"Honour thy father and thy mother: that thy days may be long upon the land which the LORD thy God giveth thee."],[13,"Thou shalt not kill."],[14,"Thou shalt not commit adultery."],[15,"Thou shalt not steal."],[16,"Thou shalt not bear false witness against thy neighbour."],[17,"Thou shalt not covet thy neighbour's house, thou shalt not covet thy neighbour's wife, nor his manservant, nor his maidservant, nor his ox, nor his ass, nor any thing that is thy neighbour's."]],"week":17},{"id":"ex-33-11","ref":"Exodus 33:11","key":"The Lord spake unto Moses face to face, as a man speaketh unto his friend.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[11,"And the LORD spake unto Moses face to face, as a man speaketh unto his friend. And he turned again into the camp: but his servant Joshua, the son of Nun, a young man, departed not out of the tabernacle."]],"week":17},{"id":"lev-19-18","ref":"Leviticus 19:18","key":"Thou shalt love thy neighbour as thyself.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[18,"Thou shalt not avenge, nor bear any grudge against the children of thy people, but thou shalt love thy neighbour as thyself: I am the LORD."]],"week":18},{"id":"deut-7-3-4","ref":"Deuteronomy 7:3–4","key":"Neither shalt thou make marriages with them … for they will turn away thy son from following me.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[3,"Neither shalt thou make marriages with them; thy daughter thou shalt not give unto his son, nor his daughter shalt thou take unto thy son."],[4,"For they will turn away thy son from following me, that they may serve other gods: so will the anger of the LORD be kindled against you, and destroy thee suddenly."]],"week":20},{"id":"josh-1-8","ref":"Joshua 1:8","key":"Thou shalt meditate therein day and night.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[8,"This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night, that thou mayest observe to do according to all that is written therein: for then thou shalt make thy way prosperous, and then thou shalt have good success."]],"week":21},{"id":"josh-24-15","ref":"Joshua 24:15","key":"Choose you this day whom ye will serve.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[15,"And if it seem evil unto you to serve the LORD, choose you this day whom ye will serve; whether the gods which your fathers served that were on the other side of the flood, or the gods of the Amorites, in whose land ye dwell: but as for me and my house, we will serve the LORD."]],"week":21},{"id":"1-sam-16-7","ref":"1 Samuel 16:7","key":"Man looketh on the outward appearance, but the Lord looketh on the heart.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[7,"But the LORD said unto Samuel, Look not on his countenance, or on the height of his stature; because I have refused him: for the LORD seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart."]],"week":24},{"id":"job-19-25-26","ref":"Job 19:25–26","key":"I know that my redeemer liveth.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[25,"For I know that my redeemer liveth, and that he shall stand at the latter day upon the earth:"],[26,"And though after my skin worms destroy this body, yet in my flesh shall I see God:"]],"week":33},{"id":"ps-24-3-4","ref":"Psalm 24:3–4","key":"Who shall stand in his holy place? He that hath clean hands, and a pure heart.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[3,"Who shall ascend into the hill of the LORD? or who shall stand in his holy place?"],[4,"He that hath clean hands, and a pure heart; who hath not lifted up his soul unto vanity, nor sworn deceitfully."]],"week":34},{"id":"prov-3-5-6","ref":"Proverbs 3:5–6","key":"Trust in the Lord with all thine heart … and he shall direct thy paths.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[5,"Trust in the LORD with all thine heart; and lean not unto thine own understanding."],[6,"In all thy ways acknowledge him, and he shall direct thy paths."]],"week":37},{"id":"isa-1-18","ref":"Isaiah 1:18","key":"Though your sins be as scarlet, they shall be as white as snow.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[18,"Come now, and let us reason together, saith the LORD: though your sins be as scarlet, they shall be as white as snow; though they be red like crimson, they shall be as wool."]],"week":38},{"id":"isa-5-20","ref":"Isaiah 5:20","key":"Woe unto them that call evil good, and good evil.","kq":true,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[20,"Woe unto them that call evil good, and good evil; that put darkness for light, and light for darkness; that put bitter for sweet, and sweet for bitter!"]],"week":38},{"id":"isa-29-13-14","ref":"Isaiah 29:13–14","key":"The restoration of the gospel is \"a marvellous work and a wonder.\"","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[13,"Wherefore the Lord said, Forasmuch as this people draw near me with their mouth, and with their lips do honour me, but have removed their heart far from me, and their fear toward me is taught by the precept of men:"],[14,"Therefore, behold, I will proceed to do a marvellous work among this people, even a marvellous work and a wonder: for the wisdom of their wise men shall perish, and the understanding of their prudent men shall be hid."]],"week":39},{"id":"isa-53-3-5","ref":"Isaiah 53:3–5","key":"Surely [Jesus Christ] hath borne our griefs, and carried our sorrows.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[3,"He is despised and rejected of men; a man of sorrows, and acquainted with grief: and we hid as it were our faces from him; he was despised, and we esteemed him not."],[4,"Surely he hath borne our griefs, and carried our sorrows: yet we did esteem him stricken, smitten of God, and afflicted."],[5,"But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed."]],"week":41},{"id":"isa-55-8-9","ref":"Isaiah 55:8–9","key":"My thoughts are not your thoughts, neither are your ways my ways.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[8,"For my thoughts are not your thoughts, neither are your ways my ways, saith the LORD."],[9,"For as the heavens are higher than the earth, so are my ways higher than your ways, and my thoughts than your thoughts."]],"week":41},{"id":"isa-58-13-14","ref":"Isaiah 58:13–14","key":"Turn away … from doing thy pleasure on my holy day; and call the sabbath a delight.","kq":true,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[13,"If thou turn away thy foot from the sabbath, from doing thy pleasure on my holy day; and call the sabbath a delight, the holy of the LORD, honourable; and shalt honour him, not doing thine own ways, nor finding thine own pleasure, nor speaking thine own words:"],[14,"Then shalt thou delight thyself in the LORD; and I will cause thee to ride upon the high places of the earth, and feed thee with the heritage of Jacob thy father: for the mouth of the LORD hath spoken it."]],"week":42},{"id":"isa-58-6-7","ref":"Isaiah 58:6–7","key":"The blessings of a proper fast","kq":false,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[6,"Is not this the fast that I have chosen? to loose the bands of wickedness, to undo the heavy burdens, and to let the oppressed go free, and that ye break every yoke?"],[7,"Is it not to deal thy bread to the hungry, and that thou bring the poor that are cast out to thy house? when thou seest the naked, that thou cover him; and that thou hide not thyself from thine own flesh?"]],"week":42},{"id":"jer-16-16","ref":"Jeremiah 16:16","key":"I will send for many fishers … and after will I send for many hunters.","kq":true,"lists":["scripture-mastery"],"course":"ot","v":[[16,"Behold, I will send for many fishers, saith the LORD, and they shall fish them; and after will I send for many hunters, and they shall hunt them from every mountain, and from every hill, and out of the holes of the rocks."]],"week":43},{"id":"jer-1-4-5","ref":"Jeremiah 1:4–5","key":"Before I formed thee in the belly … I ordained thee a prophet unto the nations.","kq":true,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[4,"Then the word of the LORD came unto me, saying,"],[5,"Before I formed thee in the belly I knew thee; and before thou camest forth out of the womb I sanctified thee, and I ordained thee a prophet unto the nations."]],"week":43},{"id":"ezek-37-15-17","ref":"Ezekiel 37:15–17","key":"The Bible and the Book of Mormon \"shall become one in thine hand.\"","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[15,"The word of the LORD came again unto me, saying,"],[16,"Moreover, thou son of man, take thee one stick, and write upon it, For Judah, and for the children of Israel his companions: then take another stick, and write upon it, For Joseph, the stick of Ephraim, and for all the house of Israel his companions:"],[17,"And join them one to another into one stick; and they shall become one in thine hand."]],"week":45},{"id":"ezek-3-16-17","ref":"Ezekiel 3:16–17","key":"The prophet is \"a watchman unto the house of Israel.\"","kq":false,"lists":["doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[16,"And it came to pass at the end of seven days, that the word of the LORD came unto me, saying,"],[17,"Son of man, I have made thee a watchman unto the house of Israel: therefore hear the word at my mouth, and give them warning from me."]],"week":45},{"id":"dan-2-44-45","ref":"Daniel 2:44–45","key":"God shall \"set up a kingdom, which shall never be destroyed.\"","kq":false,"lists":["scripture-mastery","doctrinal-mastery"],"course":"ot","v":[[44,"And in the days of these kings shall the God of heaven set up a kingdom, which shall never be destroyed: and the kingdom shall not be left to other people, but it shall break in pieces and consume all these kingdoms, and it shall stand for ever."],[45,"Forasmuch as thou sawest that the stone was cut out of the mountain without hands, and that it brake in pieces the iron, the brass, the clay, the silver, and the gold; the great God hath made known to the king what shall come to pass hereafter: and the dream is certain, and the interpretation thereof sure."]],"week":46},{"id":"amos-3-7","ref":"Amos 3:7","key":"The Lord God … revealeth his secret unto his servants the prophets.","kq":true,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[7,"Surely the Lord GOD will do nothing, but he revealeth his secret unto his servants the prophets."]],"week":48},{"id":"mal-3-8-10","ref":"Malachi 3:8–10","key":"The blessings of paying tithing","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[8,"Will a man rob God? Yet ye have robbed me. But ye say, Wherein have we robbed thee? In tithes and offerings."],[9,"Ye are cursed with a curse: for ye have robbed me, even this whole nation."],[10,"Bring ye all the tithes into the storehouse, that there may be meat in mine house, and prove me now herewith, saith the LORD of hosts, if I will not open you the windows of heaven, and pour you out a blessing, that there shall not be room enough to receive it."]],"week":51},{"id":"mal-4-5-6","ref":"Malachi 4:5–6","key":"Elijah \"shall turn … the heart of the children to their fathers.\"","kq":false,"lists":["scripture-mastery","doctrinal-mastery","doctrinal-mastery-2018"],"course":"ot","v":[[5,"Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD:"],[6,"And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."]],"week":51}]};
+const ALL_URL = "all-passages.json";
+const REVIEW_COUNT = 4;
 
-/* ---------------- Storage (safe) ---------------- */
-const store = {
-  get(k,d){try{const v=localStorage.getItem("smg:"+k);return v?JSON.parse(v):d}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("smg:"+k,JSON.stringify(v))}catch(e){}}
-};
-let custom = store.get("custom",[]);
-let progress = store.get("progress",{}); // {verseId:{gameId:true}}
-const allVerses = () => SAMPLE.concat(custom);
-const allSets = () => { const s=new Set(); allVerses().forEach(v=>v.sets.forEach(x=>s.add(x))); return [...s]; };
-const byId = id => allVerses().find(v=>v.id===id);
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const showKey = p => p.kq ? "\u201c"+p.key+"\u201d" : p.key;
+const LIST_NAMES = {"scripture-mastery":"Scripture Mastery","doctrinal-mastery":"Doctrinal Mastery","doctrinal-mastery-2018":"Doctrinal Mastery (2018)"};
+let store = { known:{}, custom:[] };
+try { const s = JSON.parse(localStorage.getItem("sm-ot2026")); if (s) store = { known:s.known||{}, custom:s.custom||[] }; } catch(e){}
+const save = () => { try { localStorage.setItem("sm-ot2026", JSON.stringify(store)); } catch(e){} };
+const fmtDate = iso => new Date(iso+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const toItem = p => ({ id:p.id, ref:p.ref, key:p.key||"", kq:!!p.kq, lists:p.lists||[], verses:p.v||[], text:(p.v||[]).map(x=>x[1]).join(" "), week:p.week });
 
-/* ---------------- Helpers ---------------- */
-const $ = (s,el=document)=>el.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const words = t => t.trim().split(/\s+/);
-const norm = w => w.toLowerCase().replace(/[^a-z0-9']/g,"");
-const firstLetter = w => { const m=w.match(/^([^A-Za-z0-9]*)([A-Za-z0-9])(.*?)([^A-Za-z0-9]*)$/); return m? m[1]+m[2]+m[4] : w; };
-const SMALL = new Set("a an and the of to in that ye he she it is be as or for his her my thy thine i unto with by on at".split(" "));
-function chunks(text){
-  // split into phrases at punctuation, then cap phrase length
-  const parts = text.match(/[^,;:.?!—]+[,;:.?!—]*/g) || [text];
-  const out=[];
-  parts.forEach(p=>{ let w=words(p); while(w.length>7){ out.push(w.slice(0,5).join(" ")); w=w.slice(5);} if(w.length) out.push(w.join(" ")); });
-  // merge tiny pieces
-  const merged=[]; out.forEach(c=>{ if(merged.length && words(c).length<2) merged[merged.length-1]+=" "+c; else merged.push(c); });
-  return merged.map(s=>s.trim()).filter(Boolean);
+/* ---------- week logic ---------- */
+const SCHED = DATA.schedule, PASS = DATA.passages.map(toItem);
+function currentLesson(){
+  const t = new Date(); const iso = new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  let pick = SCHED[0];
+  for (const s of SCHED) if (s.start <= iso) pick = s;
+  return pick.lesson;
 }
-function speak(text){
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=.9; speechSynthesis.speak(u);}catch(e){}
-}
-function mark(vid,game){ progress[vid]=progress[vid]||{}; progress[vid][game]=true; store.set("progress",progress); }
-function celebrate(){
-  const em=["⭐","🎉","✨","🌟","💛"];
-  for(let i=0;i<26;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=em[i%em.length];
-    d.style.left=Math.random()*100+"vw"; d.style.animationDuration=(1.6+Math.random()*1.6)+"s"; d.style.animationDelay=(Math.random()*.4)+"s";
-    document.body.appendChild(d); setTimeout(()=>d.remove(),3800); }
-}
-function bump(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-
-/* ---------------- State & routing ---------------- */
-const GAMES = [
-  {id:"flash", em:"🃏", name:"Flashcards", d:"Say it, then flip to check"},
-  {id:"letters", em:"🔤", name:"First Letters", d:"Words fade to first letters"},
-  {id:"scramble", em:"🧩", name:"Verse Builder", d:"Put the pieces in order"},
-  {id:"blanks", em:"✏️", name:"Fill the Blanks", d:"Tap the missing words"},
-  {id:"match", em:"🧠", name:"Memory Match", d:"Match references to phrases"}
-];
-const state = { set: store.get("set","All"), view:"home", verseId:null, game:null, usePhrase: store.get("usePhrase",true) };
-const app = $("#app");
-
-function go(view, extra={}){ Object.assign(state,{view},extra); render(); window.scrollTo(0,0); }
-function versesInSet(){ return state.set==="All"? allVerses() : allVerses().filter(v=>v.sets.includes(state.set)); }
-const practiceText = v => (state.usePhrase && v.key) ? v.key : v.text;
-
-function render(){
-  if(state.view==="home") return renderHome();
-  if(state.view==="verse") return renderVerse();
-  if(state.view==="game") return renderGame();
+function weekDeck(L){
+  const intro = PASS.filter(p=>p.week<=L);
+  let focus = intro.filter(p=>p.week===L || p.week===L-1);
+  if (!focus.length && intro.length){ const last = Math.max(...intro.map(p=>p.week)); focus = intro.filter(p=>p.week===last); }
+  const fIds = new Set(focus.map(p=>p.id));
+  const earlier = intro.filter(p=>!fIds.has(p.id));
+  let review = [];
+  if (earlier.length <= REVIEW_COUNT) review = earlier;
+  else { const start = (L*REVIEW_COUNT) % earlier.length; for(let k=0;k<REVIEW_COUNT;k++) review.push(earlier[(start+k)%earlier.length]); }
+  const used = new Set([...fIds, ...review.map(p=>p.id)]);
+  const custom = store.custom.filter(c=>!used.has(c.id)).map(c=>({...c, custom:true}));
+  return { focus, review, custom, all:[...focus, ...review, ...custom] };
 }
 
-function renderHome(){
-  const sets=["All",...allSets()];
-  if(!sets.includes(state.set)) state.set="All";
-  const vs=versesInSet();
-  app.innerHTML = `
-    <div class="sets" role="toolbar" aria-label="Verse sets">${sets.map(s=>`<button class="settab" aria-pressed="${s===state.set}" data-set="${esc(s)}">${esc(s)}</button>`).join("")}</div>
-    <div class="row" style="margin:12px 0 6px">
-      <h2 style="margin:0;flex:1">Pick a verse</h2>
-      <button class="btn" id="matchAll" ${vs.length<2?"disabled":""}>🧠 Memory Match this set</button>
-    </div>
-    <div class="verses">${vs.map(v=>{
-      const p=progress[v.id]||{}; const n=GAMES.filter(g=>p[g.id]).length;
-      return `<button class="verse" data-v="${v.id}">
-        <span><span class="tag" style="background:${WORKS[v.work]?.color||"var(--muted)"}">${esc(WORKS[v.work]?.name||"Other")}</span></span>
-        <span class="ref">${esc(v.ref)}</span>
-        <span class="kp scripture">${esc(v.key||v.text)}</span>
-        <span class="stars" aria-label="${n} of 5 games done">${"★".repeat(n)}${"☆".repeat(5-n)}</span>
-      </button>`}).join("")}</div>
-    <p class="foot">Stars show which games you've finished for each verse. Progress and added verses are saved on this device only.</p>`;
-  app.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{state.set=b.dataset.set;store.set("set",state.set);renderHome();});
-  app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>go("verse",{verseId:b.dataset.v}));
-  $("#matchAll").onclick=()=>go("game",{game:"match",verseId:null});
+let L = currentLesson(), deck = weekDeck(L);
+
+/* ---------- header + week select ---------- */
+function renderHeader(){
+  const s = SCHED.find(x=>x.lesson===L);
+  $("#eyebrow").textContent = `Come, Follow Me · Old Testament 2026 · ${fmtDate(s.start)} – ${fmtDate(s.end)}`;
+  $("#heroBlock").textContent = `This week's reading: ${s.block}`;
+  const fl = $("#focusLine"); fl.replaceChildren();
+  if (deck.focus.length){
+    fl.append("Verse to learn: ");
+    deck.focus.forEach((p,i)=>{ if(i) fl.append(" and "); fl.append(el("b",null,p.ref)); });
+  } else fl.append("No mastery verse yet. Add one of your own.");
+}
+function fillWeekSelect(){
+  const sel=$("#weekSel"); sel.replaceChildren();
+  const now = currentLesson();
+  SCHED.forEach(s=>{
+    const o=el("option",null,`${fmtDate(s.start)} – ${s.block}${s.lesson===now?" (this week)":""}`);
+    o.value=s.lesson; if(s.lesson===L) o.selected=true; sel.append(o);
+  });
+  sel.addEventListener("change",()=>{ L=+sel.value; rebuild(); });
 }
 
-function renderVerse(){
-  const v=byId(state.verseId); if(!v) return go("home");
-  const isCustom = custom.some(c=>c.id===v.id);
-  app.innerHTML = `
-    <div class="gamehead"><button class="btn ghost" id="back">‹ All verses</button></div>
-    <div class="card">
-      <div class="reflabel">${esc(v.ref)}</div>
-      <div class="versebox scripture">${esc(v.text)}</div>
-      ${v.key && v.key!==v.text ? `<p class="muted" style="margin:10px 0 0"><b>Key phrase:</b> <span class="scripture">${esc(v.key)}</span></p>`:""}
-      <div class="row" style="margin-top:12px">
-        <button class="btn secondary" id="say">🔊 Read aloud</button>
-        ${isCustom?`<span class="spacer"></span><button class="btn ghost" id="del" style="color:var(--bad)">Remove verse</button>`:""}
-      </div>
-    </div>
-    <h2>Choose a game</h2>
-    <div class="games">${GAMES.map(g=>`<button class="game" data-g="${g.id}"><span class="em">${g.em}</span><b>${g.name}</b><span class="d">${g.d}</span></button>`).join("")}</div>`;
-  $("#back").onclick=()=>go("home");
-  $("#say").onclick=()=>speak(v.ref+". "+v.text);
-  if(isCustom) $("#del").onclick=()=>{ if(confirm("Remove "+v.ref+"?")){ custom=custom.filter(c=>c.id!==v.id); store.set("custom",custom); go("home"); } };
-  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>go("game",{game:b.dataset.g}));
+/* ---------- verse list ---------- */
+function verseCard(p, opts={}){
+  const c=el("article","verse"+(opts.star?" star":""));
+  const top=el("div","verse-top"); top.append(el("h3",null,p.ref));
+  const badges=el("div","row");
+  if(opts.star) badges.append(el("span","badge","Learn this week"));
+  if(store.known[p.id]) badges.append(el("span","badge known","Known"));
+  top.append(badges); c.append(top);
+  const sc=el("p","scripture");
+  if(p.verses.length>1) p.verses.forEach(([n,t])=>{ sc.append(el("span","vn",String(n))); sc.append(t+" "); });
+  else sc.textContent=p.text;
+  c.append(sc);
+  const meta=el("div","row");
+  if(p.lists.length) meta.append(el("span","lists",p.lists.map(x=>LIST_NAMES[x]||x).join(" · ")));
+  if(p.custom){ const x=el("button","x","Remove"); x.addEventListener("click",()=>{ store.custom=store.custom.filter(c=>c.id!==p.id); save(); rebuild(); }); meta.append(x); }
+  c.append(meta);
+  return c;
+}
+function renderVerses(){
+  const f=$("#gFocus"), r=$("#gReview"), cu=$("#gCustom");
+  f.replaceChildren(...(deck.focus.length?deck.focus.map(p=>verseCard(p,{star:true})):[el("p","empty","No mastery verse has come up yet this year.")]));
+  r.replaceChildren(...(deck.review.length?deck.review.map(p=>verseCard(p)):[el("p","empty","Nothing to review yet.")]));
+  const empty=el("p","empty"); empty.append("None yet. ");
+  const go=el("button","x","Add a verse"); go.addEventListener("click",()=>selectTab("add")); empty.append(go);
+  cu.replaceChildren(...(deck.custom.length?deck.custom.map(p=>verseCard(p)):[empty]));
 }
 
-function gameShell(title, controls=""){
-  const v=byId(state.verseId);
-  const hasPhrase = v && v.key && v.key!==v.text && state.game!=="match";
-  app.innerHTML = `
-    <div class="gamehead">
-      <button class="btn ghost" id="back">‹ Back</button>
-      <h2>${title}</h2>
-      ${hasPhrase?`<div class="seg" role="group" aria-label="How much to practice"><button data-ph="1" aria-pressed="${state.usePhrase}">Key phrase</button><button data-ph="0" aria-pressed="${!state.usePhrase}">Whole verse</button></div>`:""}
-    </div>
-    ${controls}
-    <div id="stage"></div>
-    <div class="status" id="status" aria-live="polite"></div>`;
-  $("#back").onclick=()=>go(state.verseId?"verse":"home");
-  app.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{state.usePhrase=b.dataset.ph==="1";store.set("usePhrase",state.usePhrase);renderGame();});
-  return $("#stage");
+/* ---------- tabs ---------- */
+const TABS = ["verses","cards","vanish","build","match","search","add"];
+function showTab(name){
+  if(!TABS.includes(name)) name="verses";
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
+  TABS.forEach(t=>{ $("#panel-"+t).hidden = t!==name; });
+  if(name==="add") loadAll();
 }
-function winScreen(stage,msg,again){
-  celebrate();
-  stage.insertAdjacentHTML("beforeend",`<div class="win"><div class="em">🎉</div><h3>${msg}</h3>
-    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="again">Play again</button>
-    ${state.verseId?`<button class="btn secondary" id="other">Another game</button>`:""}</div></div>`);
-  $("#again").onclick=again; if(state.verseId) $("#other").onclick=()=>go("verse");
-}
+function selectTab(name){ showTab(name); try{history.replaceState(null,"","#"+name);}catch(e){} }
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>selectTab(t.dataset.tab)));
+window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
 
-function renderGame(){
-  ({flash:gFlash,letters:gLetters,scramble:gScramble,blanks:gBlanks,match:gMatch})[state.game]();
-}
-
-/* ---------------- Game: Flashcards ---------------- */
-function gFlash(){
-  const pool = state.verseId? [byId(state.verseId)] : versesInSet();
-  // When opened from one verse, still let them flip through the rest of the set
-  const deck = state.verseId ? [byId(state.verseId), ...shuffle(versesInSet().filter(v=>v.id!==state.verseId))] : shuffle(pool);
-  let i=0, refFirst=true, known=0;
-  const stage=gameShell("🃏 Flashcards",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Card front"><button data-f="1" aria-pressed="true">Show reference</button><button data-f="0" aria-pressed="false">Show verse</button></div></div>`);
-  app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{refFirst=b.dataset.f==="1";app.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw();});
-  function draw(){
-    const v=deck[i]; const t=practiceText(v);
-    const front = refFirst? `<div class="big">${esc(v.ref)}</div><p class="muted">Can you say it?</p>` : `<div class="versebox scripture">${esc(t)}</div>`;
-    const back  = refFirst? `<div class="reflabel">${esc(v.ref)}</div><div class="versebox scripture">${esc(t)}</div>` : `<div class="big">${esc(v.ref)}</div>`;
-    stage.innerHTML = `
-      <div class="flip" id="fc"><div class="inner"><div class="face front">${front}<span class="hint">Tap to flip</span></div><div class="face back">${back}<span class="hint">Tap to flip back</span></div></div></div>
-      <div class="row"><span class="muted">Card ${i+1} of ${deck.length}</span><span class="spacer"></span>
-        <button class="btn secondary" id="say" aria-label="Read aloud">🔊</button>
-        <button class="btn secondary" id="again">Practice more</button>
-        <button class="btn" id="got">I know it ✓</button></div>`;
-    const fc=$("#fc"); fc.onclick=()=>fc.classList.toggle("on");
-    $("#say").onclick=()=>speak(v.ref+". "+t);
-    $("#again").onclick=()=>{ deck.push(deck[i]); next(); };
-    $("#got").onclick=()=>{ known++; mark(v.id,"flash"); next(); };
-  }
-  function next(){ i++; if(i>=deck.length){ stage.innerHTML=""; winScreen(stage,`You went through ${known} card${known===1?"":"s"}!`,gFlash);} else draw(); }
-  draw();
-}
-
-/* ---------------- Game: First letters (disappearing verse) ---------------- */
-function gLetters(){
-  const v=byId(state.verseId); const t=practiceText(v); const w=words(t);
-  const order = shuffle(w.map((_,k)=>k)); // which words hide first
-  let level=0; const LEVELS=[0,.25,.5,.75,1];
-  const stage=gameShell("🔤 First Letters");
-  function draw(){
-    const hideN=Math.round(LEVELS[level]*w.length); const hidden=new Set(order.slice(0,hideN));
-    stage.innerHTML = `<div class="card"><div class="reflabel">${esc(v.ref)}</div>
-      <div class="versebox scripture" id="vb">${w.map((x,k)=>hidden.has(k)?`<span class="tok hid" data-k="${k}" title="Tap to peek">${esc(firstLetter(x))}</span>`:`<span class="tok">${esc(x)}</span>`).join(" ")}</div></div>
-      <p class="muted" style="font-size:15px">Say the verse out loud. Tap a letter to peek at the word.</p>
-      <div class="row"><button class="btn secondary" id="less" ${level===0?"disabled":""}>Show more words</button><span class="spacer"></span>
-      <span class="muted">Level ${level+1} of ${LEVELS.length}</span>
-      <button class="btn" id="more">${level===LEVELS.length-1?"I said it all! 🎉":"Hide more words →"}</button></div>`;
-    stage.querySelectorAll(".tok.hid").forEach(s=>s.onclick=()=>{ const k=+s.dataset.k; const on=s.classList.toggle("peek"); s.textContent= on? w[k] : firstLetter(w[k]); });
-    $("#less").onclick=()=>{level--;draw();};
-    $("#more").onclick=()=>{ if(level===LEVELS.length-1){ mark(v.id,"letters"); stage.innerHTML=""; winScreen(stage,"You can say it with just the first letters!",gLetters);} else {level++;draw();} };
-  }
-  draw();
-}
-
-/* ---------------- Game: Verse builder (scramble) ---------------- */
-function gScramble(){
-  const v=byId(state.verseId); const t=practiceText(v);
-  let mode = store.get("scrMode", words(t).length>14?"phrases":"words");
-  const stage=gameShell("🧩 Verse Builder",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Piece size"><button data-m="words">Words</button><button data-m="phrases">Phrases</button></div></div>`);
-  app.querySelectorAll("[data-m]").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.m===mode); b.onclick=()=>{mode=b.dataset.m;store.set("scrMode",mode);app.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));start();}; });
-  function start(){
-    const pieces = mode==="words"? words(t) : chunks(t);
-    const items = pieces.map((p,k)=>({p,k}));
-    let mixed=shuffle(items); if(items.length>1) while(mixed.every((m,k)=>m.k===k)) mixed=shuffle(items);
-    let next=0, misses=0;
-    stage.innerHTML = `<div class="reflabel">${esc(v.ref)}</div><div class="built scripture" id="built" aria-live="polite"><span class="muted" style="font-family:Nunito,sans-serif">Tap the ${mode==="words"?"words":"pieces"} in order…</span></div>
-      <div class="bank" id="bank">${mixed.map(m=>`<button class="chip ${mode==="phrases"?"phrase":""}" data-k="${m.k}">${esc(m.p)}</button>`).join("")}</div>`;
-    const built=$("#built"), status=$("#status");
-    stage.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
-      const k=+c.dataset.k;
-      // accept duplicates (same word appears twice)
-      if(k===next || norm(pieces[k])===norm(pieces[next]) && pieces[k]===pieces[next]){
-        if(next===0) built.innerHTML="";
-        built.insertAdjacentHTML("beforeend",(next? " ":"")+esc(pieces[next]));
-        c.classList.add("used"); next++; status.textContent="";
-        if(next===pieces.length){ mark(v.id,"scramble"); status.textContent = misses? `Done with ${misses} oops${misses===1?"":"es"}.` : "Perfect! No mistakes!"; winScreen(stage,"You built the verse!",start); }
-      } else { misses++; bump(c,"shake"); status.textContent="Not that one yet. Try another!"; }
-    });
-  }
-  start();
-}
-
-/* ---------------- Game: Fill in the blanks ---------------- */
-function gBlanks(){
-  const v=byId(state.verseId); const t=practiceText(v); const w=words(t);
-  let diff = store.get("blankDiff","easy");
-  const stage=gameShell("✏️ Fill the Blanks",`<div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Difficulty"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div></div>`);
-  app.querySelectorAll("[data-d]").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.d===diff); b.onclick=()=>{diff=b.dataset.d;store.set("blankDiff",diff);app.querySelectorAll("[data-d]").forEach(x=>x.setAttribute("aria-pressed",x===b));start();}; });
-  function start(){
-    const big = w.map((x,k)=>k).filter(k=>!SMALL.has(norm(w[k])) && norm(w[k]).length>1);
-    const n = diff==="easy"? Math.min(3,big.length) : diff==="medium"? Math.max(3,Math.round(w.length*.3)) : Math.max(4,Math.round(w.length*.55));
-    const pool = diff==="hard"? w.map((_,k)=>k) : big;
-    const blanks = shuffle(pool).slice(0,Math.min(n,pool.length)).sort((a,b)=>a-b);
-    const bset=new Set(blanks); let filled=0, misses=0;
-    const strip = x => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g,"");
-    stage.innerHTML = `<div class="card"><div class="reflabel">${esc(v.ref)}</div><div class="versebox scripture">${w.map((x,k)=>{
-        if(!bset.has(k)) return esc(x);
-        const core=strip(x); const pre=x.slice(0,x.indexOf(core)); const post=x.slice(x.indexOf(core)+core.length);
-        return `${esc(pre)}<span class="blank" data-b="${k}">&nbsp;</span>${esc(post)}`; }).join(" ")}</div></div>
-      <div class="bank">${shuffle(blanks).map(k=>`<button class="chip" data-w="${esc(norm(w[k]))}">${esc(strip(w[k]))}</button>`).join("")}</div>`;
-    const status=$("#status");
-    const els=[...stage.querySelectorAll(".blank")];
-    const hl=()=>els.forEach((e,k)=>e.classList.toggle("next",k===filled)); hl();
-    stage.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
-      const target=blanks[filled];
-      if(c.dataset.w===norm(w[target])){ els[filled].textContent=strip(w[target]); bump(els[filled],"pop"); c.classList.add("used"); filled++; hl(); status.textContent="";
-        if(filled===blanks.length){ mark(v.id,"blanks"); status.textContent=misses?`Finished with ${misses} oops${misses===1?"":"es"}.`:"Perfect!"; winScreen(stage,"All the blanks are filled!",start); }
-      } else { misses++; bump(c,"shake"); status.textContent="Hmm, that word goes somewhere else."; }
-    });
-  }
-  start();
-}
-
-/* ---------------- Game: Memory match ---------------- */
-function gMatch(){
-  const shortKey = v => { const k=v.key||v.text; const ws=words(k); return ws.length>12? ws.slice(0,10).join(" ")+"…" : k; };
-  let pool = versesInSet();
-  if(state.verseId){ const me=byId(state.verseId); pool=[me,...shuffle(pool.filter(x=>x.id!==me.id))]; } else pool=shuffle(pool);
-  const pick = pool.slice(0,6);
-  const stage=gameShell("🧠 Memory Match");
-  if(pick.length<2){ stage.innerHTML=`<p>Add at least two verses to this set to play.</p>`; return; }
-  const cards = shuffle(pick.flatMap(v=>[{v,kind:"ref"},{v,kind:"txt"}]));
-  let open=[], done=0, moves=0, lock=false;
-  stage.innerHTML = `<p class="muted" style="margin-top:0">Flip two cards. Match each reference with its phrase.</p>
-    <div class="grid">${cards.map((c,k)=>`<button class="mcard" data-k="${k}" aria-label="Hidden card">?</button>`).join("")}</div>`;
-  const status=$("#status");
-  const els=[...stage.querySelectorAll(".mcard")];
-  const show=(k)=>{ const c=cards[k], e=els[k]; e.classList.add("open",c.kind); e.innerHTML = c.kind==="ref"? esc(c.v.ref) : `<span class="txt">${esc(shortKey(c.v))}</span>`; e.setAttribute("aria-label",c.kind==="ref"?c.v.ref:shortKey(c.v)); };
-  const hide=(k)=>{ const e=els[k]; e.classList.remove("open","ref","txt"); e.textContent="?"; e.setAttribute("aria-label","Hidden card"); };
-  els.forEach((e,k)=>e.onclick=()=>{
-    if(lock||e.classList.contains("open")) return;
-    show(k); open.push(k);
-    if(open.length===2){ moves++; const [a,b]=open; open=[];
-      if(cards[a].v.id===cards[b].v.id && cards[a].kind!==cards[b].kind){ els[a].classList.add("done"); els[b].classList.add("done"); done++; status.textContent=`Match! ${cards[a].v.ref}`; speak(cards[a].v.ref);
-        if(done===pick.length){ pick.forEach(v=>mark(v.id,"match")); status.textContent=`All matched in ${moves} tries!`; winScreen(stage,`All matched in ${moves} tries!`,gMatch); }
-      } else { lock=true; status.textContent="Not a match. Remember where they are!"; setTimeout(()=>{hide(a);hide(b);lock=false;},1100); }
-    }
+/* ---------- pickers ---------- */
+function picker(target, getIdx, onPick){
+  const box=$(target); box.replaceChildren();
+  deck.all.forEach((v,i)=>{
+    const b=el("button","chip",v.ref); b.setAttribute("aria-pressed", i===getIdx());
+    if(store.known[v.id]){ const d=el("span","dot"); d.title="Known"; b.append(d); }
+    b.addEventListener("click",()=>onPick(i)); box.append(b);
   });
 }
+const cur = i => deck.all[Math.min(i, deck.all.length-1)];
 
-/* ---------------- Add verse ---------------- */
-const dlg=$("#addDlg");
-$("#addBtn").onclick=()=>{ $("#setList").innerHTML=allSets().map(s=>`<option value="${esc(s)}">`).join(""); $("#addForm").reset(); $("#fSet").value = state.set!=="All"?state.set:"My verses"; dlg.showModal(); };
-dlg.addEventListener("close",()=>{
-  if(dlg.returnValue!=="ok") return;
-  const ref=$("#fRef").value.trim(), text=$("#fText").value.trim().replace(/\s+/g," ");
-  if(!ref||!text) return;
-  const v={id:"c-"+Date.now(),ref,text,key:$("#fKey").value.trim()||"",work:"OTHER",sets:[$("#fSet").value.trim()||"My verses"]};
-  custom.push(v); store.set("custom",custom); state.set=v.sets[0]; store.set("set",state.set); go("verse",{verseId:v.id});
+/* ---------- flashcards ---------- */
+let cardIdx=0;
+function renderCard(){
+  const n=deck.all.length; $("#flip").classList.remove("on");
+  if(!n){ $("#cardFront").replaceChildren(el("div","ref","No verses yet")); $("#cardBack").replaceChildren(); $("#cardCount").textContent=""; return; }
+  cardIdx=Math.min(cardIdx,n-1); const v=deck.all[cardIdx];
+  const f=$("#cardFront"); f.replaceChildren(el("div","ref",v.ref));
+  f.append(el("div","hint","Tap to see the whole verse"));
+  $("#cardBack").replaceChildren(el("div","ref",v.ref), el("p","scripture",v.text));
+  $("#cardCount").textContent=`Card ${cardIdx+1} of ${n}` + (store.known[v.id] ? " · known" : "");
+}
+$("#flip").addEventListener("click",()=>$("#flip").classList.toggle("on"));
+const step = d => { const n=deck.all.length; if(n){ cardIdx=(cardIdx+d+n)%n; renderCard(); } };
+$("#prevCard").addEventListener("click",()=>step(-1));
+$("#nextCard").addEventListener("click",()=>step(1));
+$("#knowIt").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; store.known[v.id]=true; save(); renderVerses(); renderVanish(); renderBuild(); step(1); });
+$("#learning").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; delete store.known[v.id]; save(); renderVerses(); renderVanish(); renderBuild(); step(1); });
+
+/* ---------- disappearing words ---------- */
+const vs={ v:0, hidden:new Set(), letters:false, peek:new Set() };
+function renderVanish(){
+  picker("#vanishPick",()=>vs.v,i=>{ vs.v=i; vs.hidden.clear(); vs.peek.clear(); renderVanish(); });
+  const box=$("#vanishText"); box.replaceChildren();
+  const item=cur(vs.v); if(!item){ $("#vanishCount").textContent=""; return; }
+  const words=item.text.split(/\s+/);
+  words.forEach((w,i)=>{
+    let span;
+    if(vs.hidden.has(i)){
+      const first=w.search(/[A-Za-z]/);
+      const show = vs.peek.has(i) ? w : (vs.letters ? w.replace(/[A-Za-z]/g,(c,k)=>k===first?c:"_") : w);
+      span=el("span","w gone"+(vs.letters?" letters":"")+(vs.peek.has(i)?" peek":""),show);
+      span.tabIndex=0; span.setAttribute("role","button"); span.setAttribute("aria-label","Hidden word, tap to peek");
+      const toggle=()=>{ vs.peek.has(i)?vs.peek.delete(i):vs.peek.add(i); renderVanish(); };
+      span.addEventListener("click",toggle); span.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();} });
+    } else span=el("span","w",w);
+    box.append(span, " ");
+  });
+  const n=words.length, h=vs.hidden.size;
+  $("#vanishCount").textContent = h===n ? "Every word is hidden. Can you say the whole verse?" : `${h} of ${n} words hidden`;
+  $("#hideMore").disabled = h===n;
+  $("#letters").textContent = vs.letters ? "Hide first letters" : "Show first letters";
+}
+$("#hideMore").addEventListener("click",()=>{
+  const item=cur(vs.v); if(!item) return;
+  const n=item.text.split(/\s+/).length, left=[...Array(n).keys()].filter(i=>!vs.hidden.has(i));
+  shuffle(left).slice(0,3).forEach(i=>vs.hidden.add(i)); vs.peek.clear(); renderVanish();
+});
+$("#letters").addEventListener("click",()=>{ vs.letters=!vs.letters; renderVanish(); });
+$("#resetVanish").addEventListener("click",()=>{ vs.hidden.clear(); vs.peek.clear(); renderVanish(); });
+
+/* ---------- verse builder ---------- */
+const bs={ v:0, mode:"phrase", chunks:[], order:[], next:0, misses:0 };
+function chunk(text, mode){
+  const words=text.split(/\s+/);
+  if(mode==="word") return words;
+  const out=[]; let cur=[];
+  words.forEach(w=>{ cur.push(w); if(cur.length>=4 || /[,;:.?!]$/.test(w)){ out.push(cur.join(" ")); cur=[]; } });
+  if(cur.length) out.push(cur.join(" "));
+  return out;
+}
+function newBuild(){
+  const item=cur(bs.v);
+  bs.chunks=item?chunk(item.text, bs.mode):[];
+  bs.order=shuffle(bs.chunks.map((t,i)=>({t,i,used:false})));
+  bs.next=0; bs.misses=0; renderBuild();
+}
+function renderBuild(){
+  picker("#buildPick",()=>bs.v,i=>{ bs.v=i; newBuild(); });
+  $("#modePhrase").setAttribute("aria-pressed", bs.mode==="phrase");
+  $("#modeWord").setAttribute("aria-pressed", bs.mode==="word");
+  const built=$("#built"), box=$("#pieces"); built.replaceChildren(); box.replaceChildren();
+  const item=cur(bs.v); if(!item){ $("#buildNote").textContent=""; return; }
+  if(bs.next===0) built.append(el("span","placeholder","Tap the first piece of "+item.ref+" to start."));
+  bs.chunks.slice(0,bs.next).forEach(t=>built.append(el("span",null,t+" ")));
+  if(bs.chunks.length && bs.next===bs.chunks.length){
+    box.append(el("div","win", `You built ${item.ref}! ` + (bs.misses===0 ? "Not a single mistake." : `${bs.misses} wrong tap${bs.misses===1?"":"s"} along the way.`)));
+    $("#buildNote").textContent=""; return;
+  }
+  bs.order.forEach(p=>{
+    const b=el("button","piece"+(p.used?" used":""),p.t);
+    b.addEventListener("click",()=>{
+      if(p.used) return;
+      if(p.t===bs.chunks[bs.next]){ p.used=true; bs.next++; renderBuild(); }
+      else { bs.misses++; b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); }
+    });
+    box.append(b);
+  });
+  $("#buildNote").textContent=`${bs.next} of ${bs.chunks.length} pieces placed`;
+}
+$("#modePhrase").addEventListener("click",()=>{ bs.mode="phrase"; newBuild(); });
+$("#modeWord").addEventListener("click",()=>{ bs.mode="word"; newBuild(); });
+$("#resetBuild").addEventListener("click",newBuild);
+
+/* ---------- match game ---------- */
+const ms={ cards:[], open:[], moves:0, lock:false };
+const shortKey = v => { const k=(v.key||v.text).replace(/^["“]|["”]$/g,""); return k.length>70 ? k.slice(0,67).replace(/\s+\S*$/,"")+"…" : k; };
+function newMatch(){
+  const items=deck.all.slice(0,6);
+  ms.cards=shuffle(items.flatMap(v=>[{key:v.id,kind:"ref",label:v.ref},{key:v.id,kind:"phr",label:shortKey(v)}])).map(c=>({...c,up:false,done:false}));
+  ms.open=[]; ms.moves=0; ms.lock=false; renderMatch();
+}
+function renderMatch(){
+  const g=$("#matchGrid"); g.replaceChildren();
+  ms.cards.forEach((c,i)=>{
+    const shown=c.up||c.done;
+    const b=el("button","mcard"+(shown?" up "+c.kind:"")+(c.done?" done":""));
+    if(shown) b.textContent=c.label; else { b.append(el("span","qm","?")); b.setAttribute("aria-label","Hidden card"); }
+    b.addEventListener("click",()=>flipMatch(i)); g.append(b);
+  });
+  const left=ms.cards.filter(c=>!c.done).length;
+  $("#matchCount").textContent = !ms.cards.length ? "" : left===0 ? `All matched in ${ms.moves} turns!` : `${ms.moves} turns`;
+}
+function flipMatch(i){
+  const c=ms.cards[i]; if(ms.lock||c.up||c.done) return;
+  c.up=true; ms.open.push(c); renderMatch();
+  if(ms.open.length===2){
+    ms.moves++; const [a,b]=ms.open;
+    if(a.key===b.key){ a.done=b.done=true; a.up=b.up=false; ms.open=[]; renderMatch(); }
+    else { ms.lock=true; setTimeout(()=>{ a.up=b.up=false; ms.open=[]; ms.lock=false; renderMatch(); },1100); }
+  }
+}
+$("#resetMatch").addEventListener("click",newMatch);
+
+/* ---------- word search ---------- */
+const STOP=new Set("THAT THIS WITH THEE THOU THINE THEY THEM THEIR UNTO UPON SHALL HATH DOTH FROM HAVE WILL WHICH WHAT WHEN WERE YOUR SHOW THERE THESE THOSE ALSO INTO EVEN BEEN ARE NOT FOR AND THE SAID SAITH NEITHER NOR BUT YEA".split(" "));
+function searchWords(){
+  const out=[], seen=new Set();
+  const add = src => { for(const raw of src.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/)){ if(out.length>=10) return; if(raw.length<4||raw.length>11||STOP.has(raw)||seen.has(raw)) continue; seen.add(raw); out.push(raw); } };
+  deck.all.forEach(v=>add(v.text));
+  return out;
+}
+const N=11, ws={ words:[], grid:[], found:new Set(), start:null, foundCells:new Set() };
+function newSearch(){
+  let words=searchWords();
+  const dirs=[[0,1],[1,0],[1,1],[-1,1]];
+  for(let attempt=0;attempt<80;attempt++){
+    if(attempt && attempt%20===0) words=words.slice(0,-1);
+    const g=Array.from({length:N},()=>Array(N).fill("")); let ok=true;
+    for(const w of [...words].sort((a,b)=>b.length-a.length)){
+      let placed=false;
+      for(let t=0;t<300&&!placed;t++){
+        const [dr,dc]=dirs[Math.floor(Math.random()*dirs.length)];
+        const r=Math.floor(Math.random()*N), c=Math.floor(Math.random()*N);
+        const er=r+dr*(w.length-1), ec=c+dc*(w.length-1);
+        if(er<0||er>=N||ec>=N) continue;
+        let fits=true;
+        for(let k=0;k<w.length;k++){ const x=g[r+dr*k][c+dc*k]; if(x && x!==w[k]){fits=false;break;} }
+        if(!fits) continue;
+        for(let k=0;k<w.length;k++) g[r+dr*k][c+dc*k]=w[k];
+        placed=true;
+      }
+      if(!placed){ ok=false; break; }
+    }
+    if(!ok) continue;
+    const A="ABCDEFGHIJKLMNOPRSTUWY";
+    ws.grid=g.map(row=>row.map(x=>x||A[Math.floor(Math.random()*A.length)])); ws.words=words;
+    break;
+  }
+  ws.found.clear(); ws.foundCells.clear(); ws.start=null; renderSearch();
+}
+function renderSearch(){
+  const wl=$("#wordList"); wl.replaceChildren();
+  ws.words.forEach(w=>wl.append(el("span",ws.found.has(w)?"got":null,w)));
+  const g=$("#wsGrid"); g.replaceChildren();
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const key=r+","+c;
+    const b=el("button","cell"+(ws.foundCells.has(key)?" found":"")+(ws.start&&ws.start[0]===r&&ws.start[1]===c?" sel":""),ws.grid[r]?.[c]||"");
+    b.setAttribute("aria-label",`Row ${r+1}, column ${c+1}, ${ws.grid[r]?.[c]||""}`);
+    b.addEventListener("click",()=>tapCell(r,c)); g.append(b);
+  }
+  const n=ws.found.size, total=ws.words.length;
+  $("#searchNote").textContent = total && n===total ? "You found every word!" : `${n} of ${total} found`;
+}
+function tapCell(r,c){
+  if(!ws.start){ ws.start=[r,c]; renderSearch(); return; }
+  const [r0,c0]=ws.start; ws.start=null;
+  const dr=Math.sign(r-r0), dc=Math.sign(c-c0), len=Math.max(Math.abs(r-r0),Math.abs(c-c0))+1;
+  const straight=(r0===r)||(c0===c)||(Math.abs(r-r0)===Math.abs(c-c0));
+  if(straight && len>1){
+    let s="", cells=[];
+    for(let k=0;k<len;k++){ s+=ws.grid[r0+dr*k][c0+dc*k]; cells.push((r0+dr*k)+","+(c0+dc*k)); }
+    const rev=[...s].reverse().join("");
+    const hit=ws.words.find(w=>!ws.found.has(w)&&(w===s||w===rev));
+    if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k)); }
+  }
+  renderSearch();
+}
+$("#newSearch").addEventListener("click",newSearch);
+
+/* ---------- add a verse ---------- */
+let ALL=null, allLoading=false;
+async function loadAll(){
+  if(ALL||allLoading) return; allLoading=true;
+  try { const r=await fetch(ALL_URL); ALL=(await r.json()).map(toItem); renderResults(); }
+  catch(e){ $("#results").replaceChildren(el("p","note","The mastery list didn't load. You can still add any verse below.")); }
+  allLoading=false;
+}
+function addCustom(item){
+  if(store.custom.some(c=>c.id===item.id) || deck.all.some(c=>c.id===item.id)) return false;
+  store.custom.push({id:item.id, ref:item.ref, key:item.key, kq:item.kq, lists:item.lists, verses:item.verses, text:item.text});
+  save(); rebuild(); return true;
+}
+function renderResults(){
+  if(!ALL) return;
+  const q=$("#q").value.trim().toLowerCase();
+  const inDeck=new Set(deck.all.map(x=>x.id));
+  const hits=ALL.filter(p=>!q || p.ref.toLowerCase().includes(q) || p.key.toLowerCase().includes(q) || p.text.toLowerCase().includes(q)).slice(0,40);
+  const box=$("#results"); box.replaceChildren();
+  if(!hits.length){ box.append(el("p","note","No passage matches. Try fewer words, or add it below.")); return; }
+  hits.forEach(p=>{
+    const row=el("div","result"); const info=el("div"); info.append(el("strong",null,p.ref), el("small",null,p.key||p.text));
+    const b=el("button","btn sm"+(inDeck.has(p.id)?" alt":""), inDeck.has(p.id)?"Added":"Add");
+    b.disabled=inDeck.has(p.id);
+    b.addEventListener("click",()=>{ addCustom(p); renderResults(); });
+    row.append(info,b); box.append(row);
+  });
+}
+$("#q").addEventListener("input",renderResults);
+$("#cAdd").addEventListener("click",()=>{
+  const ref=$("#cRef").value.trim(), text=$("#cText").value.trim().replace(/\s+/g," "), key=$("#cKey").value.trim();
+  if(!ref||!text){ $("#cMsg").textContent="Add both a reference and the verse text."; return; }
+  const id="custom-"+ref.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  if(addCustom({id, ref, key, lists:[], verses:[[0,text]], text})){ $("#cRef").value=$("#cText").value=$("#cKey").value=""; $("#cMsg").textContent=`Added ${ref}.`; }
+  else $("#cMsg").textContent=`${ref} is already in this week's verses.`;
 });
 
-render();
+/* ---------- boot ---------- */
+function rebuild(){
+  deck = weekDeck(L);
+  cardIdx=0; vs.v=0; vs.hidden.clear(); vs.peek.clear(); bs.v=0;
+  renderHeader(); renderVerses(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
+}
+fillWeekSelect(); rebuild();
+showTab(location.hash.slice(1));
 </script>
+
 </body>
 </html>
