@@ -224,16 +224,11 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 
     <section class="panel" id="panel-study" hidden>
       <div class="panel-head"><h2>Study links</h2><p id="studyIntro">Everything for this week's reading in one place. Links open in a new tab.</p></div>
-      <div class="card" id="cardScripture">
-        <h3>Scriptures</h3>
-        <div class="field"><label for="psgSel">Go to a chapter or verse</label><select id="psgSel"></select></div>
-        <div class="links" id="psgLinks"></div>
-      </div>
-      <div class="card" id="cardBible" hidden>
-        <h3>Bible study tools</h3>
-        <p class="sub">Pick a chapter or verse, then choose a site. Every site opens the King James Version where it offers one.</p>
-        <div class="field"><label for="bibSel">Bible chapter or verse</label><select id="bibSel"></select></div>
-        <div id="bibLinks" class="group" style="gap:.55rem"></div>
+      <div class="card" id="cardHelps">
+        <h3>Study Helps</h3>
+        <div class="field"><label for="psgSel">Chapter or verse</label><select id="psgSel"></select></div>
+        <label class="note" style="display:flex;gap:.45rem;align-items:center;font-weight:700"><input type="checkbox" id="showVerses"> Show every verse, not just chapters</label>
+        <div id="psgLinks" class="group" style="gap:.55rem"></div>
       </div>
       <div class="card" id="cardPod">
         <h3>followHIM podcast</h3>
@@ -662,13 +657,15 @@ $("#cAdd").addEventListener("click",()=>{
 /* ---------- study links ---------- */
 let STUDY = null;
 const linkEl = (label, href, alt) => { const a=el("a","lnk"+(alt?" alt":""),label); a.href=href; a.target="_blank"; a.rel="noopener"; return a; };
-function passageOptions(sel, refs, filter){
+function passageOptions(sel, refs, filter, verses){
   sel.replaceChildren(); const B=STUDY.books, done=new Set();
   refs.forEach(r=>{
     const [bk,c,v1,v2]=r; const b=B[bk]; if(!b || !filter(b)) return;
     const key=bk+"|"+c; if(done.has(key)) return; done.add(key);
-    const name=`${b.n} ${c}`; const g=document.createElement("optgroup"); g.label=name;
-    const whole=el("option",null,`${name} (whole ${b.w==="dc"?"section":"chapter"})`); whole.value=`${bk}|${c}|`; g.append(whole);
+    const name=`${b.w==="dc"?"D&C":b.n} ${c}`;
+    const whole=el("option",null, verses?`${name} (whole ${b.w==="dc"?"section":"chapter"})`:name); whole.value=`${bk}|${c}|`;
+    if(!verses){ sel.append(whole); return; }
+    const g=document.createElement("optgroup"); g.label=name; g.append(whole);
     const n=b.vc[c-1]||0, a=v1||1, z=v2||n;
     for(let v=a; v<=z && v<=n; v++){ const o=el("option",null,`${b.w==="dc"?"D&C":b.n} ${c}:${v}`); o.value=`${bk}|${c}|${v}`; g.append(o); }
     sel.append(g);
@@ -690,7 +687,7 @@ function providerLinks(box, value, groups){
   const [bk,cs,vs_]=value.split("|"); const c=+cs, v=vs_?+vs_:null, b=STUDY.books[bk];
   groups.forEach(gid=>{
     const ps=STUDY.providers.filter(p=>p.group===gid && p.works.includes(b.w)); if(!ps.length) return;
-    if(groups.length>1){ const g=STUDY.groups.find(g=>g.id===gid); box.append(el("div","glabel",g?g.label:gid)); }
+    { const g=STUDY.groups.find(g=>g.id===gid); box.append(el("div","glabel",g?g.label:gid)); }
     const row=el("div","links");
     ps.forEach(p=>{ const tpl=(v&&p.verse)?p.verse:p.chapter; const a=linkEl(p.label, fillTpl(tpl,bk,c,v), gid!=="scripture"&&gid!=="bible"); a.title=p.checked||""; row.append(a); });
     box.append(row);
@@ -700,14 +697,8 @@ function renderStudy(){
   if(!STUDY || !YEAR) return;
   const s=SCHED.find(x=>x.n===L); const refs=s.refs||[];
   $("#studyIntro").textContent = s.refs ? `${s.block} · ${fmtDate(s.start)} – ${fmtDate(s.end)}. Links open in a new tab.` : "Some study links need fresh data. Reload the page to see them.";
-  // Scriptures
-  const ps=$("#psgSel"), has=passageOptions(ps, refs, ()=>true);
-  $("#cardScripture").hidden=!has;
-  providerLinks($("#psgLinks"), ps.value, ["scripture"]);
-  // Bible
-  const bs=$("#bibSel"), hasB=passageOptions(bs, refs, b=>b.w==="ot"||b.w==="nt");
-  $("#cardBible").hidden=!hasB;
-  if(hasB) providerLinks($("#bibLinks"), bs.value, STUDY.groups.map(g=>g.id).filter(g=>g!=="scripture"));
+  // Study Helps: one picker for every site
+  fillHelps();
   // followHIM
   const F=STUDY.followhim, ids=(F.weeks[YEAR.id]||{})[String(L)]||[], pod=$("#podSel"); pod.replaceChildren();
   ids.forEach(i=>{ const e=F.episodes[i]; const o=el("option",null,`${e.y} · ${e.n?"Episode "+e.n:"Special"} · ${e.t}`); o.value=i; pod.append(o); });
@@ -720,6 +711,15 @@ function renderStudy(){
   sids.forEach(i=>{ const g=STUDY.songs[i]; const li=el("li"); const a=el("a",null,g.t); a.href=g.u; a.target="_blank"; a.rel="noopener";
     const k=el("span","kind"+(g.b==="hy"?" hy":""), g.b==="hy"?`Hymn ${g.no}`:`Children's ${g.no}`); li.append(a,k); list.append(li); });
 }
+const helpGroups = () => STUDY.groups.map(g=>g.id);
+function fillHelps(){
+  const s=SCHED.find(x=>x.n===L), ps=$("#psgSel"), keep=ps.value;
+  const has=passageOptions(ps, s.refs||[], ()=>true, $("#showVerses").checked);
+  $("#cardHelps").hidden=!has;
+  if(keep && [...ps.options].some(o=>o.value===keep)) ps.value=keep;
+  else if(keep){ const ch=keep.split("|").slice(0,2).join("|")+"|"; if([...ps.options].some(o=>o.value===ch)) ps.value=ch; }
+  providerLinks($("#psgLinks"), ps.value, helpGroups());
+}
 function renderPod(){
   const F=STUDY.followhim, box=$("#podLinks"), v=$("#podSel").value; box.replaceChildren();
   if(v==="all" || v===""){ box.append(linkEl("All followHIM episodes", F.base+(F.collections[YEAR.course]||""))); return; }
@@ -729,8 +729,8 @@ function renderPod(){
   e.sn.forEach((sn,k)=>box.append(linkEl(e.sn.length>1?`Show notes, part ${k+1}`:"Show notes", F.notesBase+sn+"/", true)));
   box.append(linkEl("Episode page", page, true));
 }
-$("#psgSel").addEventListener("change",e=>providerLinks($("#psgLinks"), e.target.value, ["scripture"]));
-$("#bibSel").addEventListener("change",e=>providerLinks($("#bibLinks"), e.target.value, STUDY.groups.map(g=>g.id).filter(g=>g!=="scripture")));
+$("#psgSel").addEventListener("change",e=>providerLinks($("#psgLinks"), e.target.value, helpGroups()));
+$("#showVerses").addEventListener("change",()=>{ if(STUDY) fillHelps(); });
 $("#podSel").addEventListener("change",renderPod);
 
 /* ---------- boot ---------- */
