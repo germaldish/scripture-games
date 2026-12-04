@@ -55,6 +55,7 @@ function guessHang(ch){
   const solved=[...hm.answer].every(c=>!/[A-Z]/.test(c)||hm.guessed.has(c));
   if(solved||hm.miss>=MAXMISS) hm.done=true;
   renderHang();
+  if(solved && window.Rewards) Rewards.win("hang", hm.miss===0?15:10, hm.miss===0?"Perfect! Your lamp is full.":"Puzzle solved!");
 }
 function renderHang(){
   $("#hangMode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===hm.mode));
@@ -171,7 +172,8 @@ function renderJeopardy(){
   const best=Math.max(...jp.teams.map(t=>t.score));
   $("#jpStatus").textContent = left ? `${left} clue${left===1?"":"s"} left` : (best>0 ? `Game over! ${jp.teams.filter(t=>t.score===best).map(t=>t.name).join(" and ")} win${jp.teams.filter(t=>t.score===best).length>1?"":"s"}!` : "Game over!");
 }
-function closeClue(){ jp.open=null; jp.reveal=false; renderJeopardy(); }
+function closeClue(){ jp.open=null; jp.reveal=false; renderJeopardy();
+  if(jp.board.flat().every(c=>c.used) && window.Rewards) Rewards.win("jeopardy",20,"Jeopardy board finished!"); }
 
 /* ================= Which verse? quiz ================= */
 const qz={ q:null, n:0, right:0, streak:0, answered:false, ROUND:10 };
@@ -198,7 +200,8 @@ function renderQuiz(){
     const b=el("button","qopt",p.ref);
     if(qz.answered){ if(p.id===qz.q.target.id) b.classList.add("right"); else if(p.id===qz.picked) b.classList.add("wrong"); b.disabled=true; }
     b.addEventListener("click",()=>{ if(qz.answered) return; qz.answered=true; qz.picked=p.id; qz.n++;
-      if(p.id===qz.q.target.id){ qz.right++; qz.streak++; } else qz.streak=0; renderQuiz(); });
+      if(p.id===qz.q.target.id){ qz.right++; qz.streak++; } else qz.streak=0; renderQuiz();
+      if(qz.n>=qz.ROUND && window.Rewards){ const perfect=qz.right===qz.ROUND; if(perfect) Rewards.win("quizPerfect",5,"A perfect round!"); Rewards.win("quiz",Math.max(2,2*qz.right),`${qz.right} of ${qz.ROUND} right`); } });
     opts.append(b);
   });
   box.append(opts);

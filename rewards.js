@@ -1,0 +1,219 @@
+/* Rewards: XP, daily goal, streaks with Shields of Faith, 15 mastery levels and badges.
+   Loaded after the page's main script. Uses its globals: SM (store), save, $, el, selectTab, todayISO.
+
+   Everything lives in store.rewards, which saves on this device and syncs through cloud.js when signed in:
+     days: { "YYYY-MM-DD": xp earned that day }   streak and total XP are worked out from this
+     wins: { game: times finished }                badges come from this
+     mk:   { passageId: 1 }                        verses that already paid the "new verse mastered" bonus
+     goal: daily XP goal
+   Levels count mastered verses, which are the verses marked "I know it" (store.known). */
+(function(){
+const LEVELS = [
+  { at:0,   icon:"🌱", name:"Seedling",               line:"A little seed of faith is planted. (Alma 32:28)" },
+  { at:1,   icon:"🌿", name:"Sprout",                 line:"It is beginning to swell and grow!" },
+  { at:3,   icon:"🔍", name:"Seeker",                 line:"Seek, and ye shall find. (Matthew 7:7)" },
+  { at:5,   icon:"🪔", name:"Lamp Lighter",           line:"Your lamp has oil and it's burning bright." },
+  { at:8,   icon:"🛤️", name:"Iron Rod Holder",        line:"Holding fast to the word of God. (1 Nephi 15:24)" },
+  { at:12,  icon:"🏠", name:"Wise Builder",           line:"Building your house upon the rock. (Matthew 7:24)" },
+  { at:16,  icon:"🛡️", name:"Stripling Warrior",      line:"You do not doubt. (Alma 56:47–48)" },
+  { at:20,  icon:"🧭", name:"Liahona Navigator",      line:"The word points the way. (Alma 37:44)" },
+  { at:25,  icon:"🎣", name:"Fisher of Men",          line:"Follow me, and I will make you fishers of men. (Matthew 4:19)" },
+  { at:30,  icon:"🗼", name:"Watchman on the Tower",  line:"Standing tall and keeping watch." },
+  { at:40,  icon:"🚩", name:"Title of Liberty Bearer",line:"In memory of our God, our religion, and freedom. (Alma 46:12)" },
+  { at:50,  icon:"📜", name:"Brass Plates Keeper",    line:"Treasuring the records of the prophets. (1 Nephi 5:21)" },
+  { at:65,  icon:"✨", name:"Pillar of Light",         line:"Shining brighter than the noonday sun. (JS—History 1:16)" },
+  { at:80,  icon:"💎", name:"Pearl of Great Price",   line:"You found a treasure worth everything. (Matthew 13:46)" },
+  { at:100, icon:"👑", name:"Scripture Master",       line:"Treasure up my word. (JS—Matthew 1:37)" },
+];
+const GOALS = [ { xp:20, name:"Easy" }, { xp:30, name:"Steady" }, { xp:50, name:"Strong" }, { xp:80, name:"Mighty" } ];
+const GAMES = ["build","match","search","hang","jeopardy","quiz","vanish"];
+const BADGES = [
+  { id:"first",    icon:"👣", name:"First Step",          desc:"Earn your first XP",                     test:s=>s.xp>0 },
+  { id:"streak3",  icon:"🔥", name:"Kindled",              desc:"Reach a 3-day streak",                   test:s=>s.best>=3 },
+  { id:"streak7",  icon:"📅", name:"Week of Faith",        desc:"Reach a 7-day streak",                   test:s=>s.best>=7 },
+  { id:"streak30", icon:"🏔️", name:"Steadfast",            desc:"Reach a 30-day streak",                  test:s=>s.best>=30 },
+  { id:"streak100",icon:"🏁", name:"Endure to the End",    desc:"Reach a 100-day streak",                 test:s=>s.best>=100 },
+  { id:"goal5",    icon:"🎯", name:"Goal Getter",          desc:"Hit your daily goal on 5 days",          test:s=>s.goalDays>=5 },
+  { id:"master1",  icon:"📖", name:"First Verse",          desc:"Master your first verse",                test:s=>s.known>=1 },
+  { id:"master10", icon:"🏺", name:"Treasured Up",         desc:"Master 10 verses",                       test:s=>s.known>=10 },
+  { id:"hang5",    icon:"🪔", name:"Burning Bright",       desc:"Win 5 Hangman puzzles",                  test:s=>w(s,"hang")>=5 },
+  { id:"build10",  icon:"🧱", name:"Master Builder",       desc:"Build 10 verses in Verse builder",       test:s=>w(s,"build")>=10 },
+  { id:"match5",   icon:"🃏", name:"Match Maker",          desc:"Finish 5 Match games",                   test:s=>w(s,"match")>=5 },
+  { id:"search5",  icon:"🔎", name:"Word Detective",       desc:"Finish 5 Word searches",                 test:s=>w(s,"search")>=5 },
+  { id:"vanish5",  icon:"🌬️", name:"By Heart",             desc:"Hide every word of a verse 5 times",     test:s=>w(s,"vanish")>=5 },
+  { id:"quiz10",   icon:"⚡", name:"Quick Draw",           desc:"Play 10 rounds of Which verse?",         test:s=>w(s,"quiz")>=10 },
+  { id:"perfect",  icon:"💯", name:"Sharp Sword",          desc:"Get a perfect round in Which verse?",    test:s=>w(s,"quizPerfect")>=1 },
+  { id:"jeopardy3",icon:"🎉", name:"Game Night",           desc:"Finish 3 Jeopardy boards",               test:s=>w(s,"jeopardy")>=3 },
+  { id:"explorer", icon:"🗺️", name:"Explorer",             desc:"Finish every kind of game once",         test:s=>GAMES.every(g=>w(s,g)>=1) },
+  { id:"xp1000",   icon:"🌟", name:"A Thousand Points of Light", desc:"Earn 1,000 XP",                     test:s=>s.xp>=1000 },
+];
+const w = (s,g) => s.wins[g]||0;
+
+/* ---------- state ---------- */
+const R = () => { const s=SM.getStore(); if(!s.rewards) s.rewards={days:{},wins:{},mk:{}}; return s.rewards; };
+const goalOf = r => GOALS.some(g=>g.xp===r.goal) ? r.goal : 30;
+const addDay = (iso,n) => { const d=new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const levelIndex = n => { let i=0; LEVELS.forEach((l,k)=>{ if(n>=l.at) i=k; }); return i; };
+
+/* Streak: one day counts when you earn any XP. Every 7 streak days earn a Shield of Faith (hold up to 2);
+   a shield covers one missed day so the streak doesn't break. Today never breaks a streak: there's still time. */
+function stats(){
+  const r=R(), days=r.days||{}, today=todayISO(), goal=goalOf(r);
+  const played=Object.keys(days).filter(k=>days[k]>0 && k<=today).sort();
+  let streak=0, best=0, shields=0; const shielded=new Set();
+  if(played.length){
+    for(let d=played[0]; d<=today; d=addDay(d,1)){
+      if(days[d]>0){ streak++; if(streak%7===0) shields=Math.min(2,shields+1); }
+      else if(d!==today){ if(streak>0 && shields>0){ shields--; shielded.add(d); } else streak=0; }
+      best=Math.max(best,streak);
+    }
+  }
+  const xp=Object.values(days).reduce((a,b)=>a+(+b||0),0);
+  const known=Object.keys(SM.getStore().known||{}).length;
+  return { days, today, goal, streak, best, shields, shielded, xp, todayXP:days[today]||0,
+    goalDays:Object.values(days).filter(x=>x>=goal).length, wins:r.wins||{}, known, level:levelIndex(known) };
+}
+const earned = s => new Set(BADGES.filter(b=>b.test(s)).map(b=>b.id));
+
+/* ---------- earning ---------- */
+const seenToday = new Set();   // flashcard reviews pay once per verse per day on this visit
+function earn(xp, why, game){
+  const r=R(), before=stats();
+  r.days=r.days||{}; r.wins=r.wins||{};
+  r.days[before.today]=(r.days[before.today]||0)+xp;
+  if(game) r.wins[game]=(r.wins[game]||0)+1;
+  save();
+  const after=stats();
+  toast(`+${xp} XP`, why);
+  if(!before.todayXP) toast(`🔥 ${after.streak}-day streak!`, after.streak>1 ? "You kept your streak going." : "Come back tomorrow to make it 2.", "fire");
+  if(before.todayXP<after.goal && after.todayXP>=after.goal) toast("🎯 Daily goal reached!", `${after.goal} XP today. Well done!`, "goal");
+  const had=earned(before);
+  BADGES.filter(b=>!had.has(b.id) && b.test(after)).forEach(b=>toast(`${b.icon} New badge: ${b.name}`, b.desc, "badge"));
+  refresh();
+}
+const Rewards = window.Rewards = {
+  LEVELS, stats,
+  win(game, xp, why){ earn(xp, why, game); },
+  practice(id, why){ const k=todayISO()+id; if(seenToday.has(k)) return; seenToday.add(k); earn(2, why||"Flashcard practice"); },
+  /* Call after a verse is marked "I know it". beforeCount = how many were known before the mark. */
+  mastered(id, beforeCount){
+    const r=R(); r.mk=r.mk||{};
+    if(r.mk[id]){ Rewards.practice(id, "Reviewed a verse you know"); return; }
+    r.mk[id]=1; seenToday.add(todayISO()+id);
+    earn(10, "New verse mastered!");
+    const now=Object.keys(SM.getStore().known).length;
+    if(levelIndex(now)>levelIndex(beforeCount)) levelUp(levelIndex(now));
+  },
+  refresh(){ refresh(); },
+};
+
+/* ---------- header bar ---------- */
+function bar(){
+  const box=$("#rbar"); if(!box) return;
+  const s=stats(), L=LEVELS[s.level], next=LEVELS[s.level+1];
+  box.replaceChildren();
+  const pill=(cls,label)=>{ const b=el("button","rpill "+cls); b.setAttribute("aria-label",label); b.addEventListener("click",()=>selectTab("rewards")); box.append(b); return b; };
+  const st=pill("streak"+(s.todayXP?" lit":""), `${s.streak} day streak`);
+  st.append(el("span","ri","🔥"), el("b",null,String(s.streak)), el("span","rl",s.streak===1?"day":"days"));
+  const g=pill("goal", `${s.todayXP} of ${s.goal} XP today`);
+  g.append(el("span","ri","⭐"), el("b",null,`${Math.min(s.todayXP,s.goal)}/${s.goal}`), el("span","rl","XP today"));
+  const m=el("span","rmeter"); const f=el("i"); f.style.width=Math.min(100,100*s.todayXP/s.goal)+"%"; m.append(f); g.append(m);
+  const lv=pill("level", `Level ${s.level+1}, ${L.name}`);
+  lv.append(el("span","ri",L.icon), el("b",null,L.name), el("span","rl",`Lv ${s.level+1}`));
+  if(next){ const m2=el("span","rmeter"); const f2=el("i"); f2.style.width=(100*(s.known-L.at)/(next.at-L.at))+"%"; m2.append(f2); lv.append(m2); }
+  box.hidden=false;
+}
+
+/* ---------- rewards tab ---------- */
+function panel(){
+  const p=$("#rewardsBody"); if(!p || $("#panel-rewards").hidden) return;
+  const s=stats(), L=LEVELS[s.level], next=LEVELS[s.level+1];
+  p.replaceChildren();
+
+  // Level
+  const lc=el("div","rcard rlevel");
+  lc.append(el("div","rbig",L.icon));
+  const li=el("div"); li.append(el("div","eyebrow2",`Level ${s.level+1} of ${LEVELS.length}`), el("h3",null,L.name), el("p","rquote",L.line));
+  if(next){
+    const need=next.at-s.known;
+    const m=el("div","rmeter big"); const f=el("i"); f.style.width=(100*(s.known-L.at)/(next.at-L.at))+"%"; m.append(f);
+    li.append(m, el("p","note",`${s.known} verse${s.known===1?"":"s"} mastered. Master ${need} more to become ${next.icon} ${next.name}.`));
+  } else li.append(el("p","note",`${s.known} verses mastered. You reached the top level!`));
+  lc.append(li); p.append(lc);
+
+  // Streak + goal
+  const row=el("div","rgrid");
+  const sc=el("div","rcard");
+  sc.append(el("div","rstat",`🔥 ${s.streak}`), el("div","rsub",`day streak · best ${s.best}`));
+  const cal=el("div","rcal");
+  for(let i=13;i>=0;i--){
+    const d=addDay(s.today,-i), on=(s.days[d]||0)>0, sh=s.shielded.has(d);
+    const c=el("span","rday"+(on?" on":"")+(sh?" sh":"")+(d===s.today?" today":""), on?"✓":sh?"🛡️":"");
+    c.title=new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+(on?` · ${s.days[d]} XP`:sh?" · covered by a shield":"");
+    cal.append(c);
+  }
+  sc.append(cal);
+  sc.append(el("p","note",`🛡️ Shields of Faith: ${s.shields} of 2. You earn one every 7 days in a row, and it saves your streak if you miss a day.`));
+  if(!s.todayXP) sc.append(el("p","rnudge","Play any game today to keep your streak!"));
+  row.append(sc);
+
+  const gc=el("div","rcard");
+  gc.append(el("div","rstat",`⭐ ${s.todayXP}`), el("div","rsub",`XP today · ${s.xp.toLocaleString()} total`));
+  const m=el("div","rmeter big"); const f=el("i"); f.style.width=Math.min(100,100*s.todayXP/s.goal)+"%"; m.append(f); gc.append(m);
+  gc.append(el("p","note", s.todayXP>=s.goal ? "Daily goal done! 🎉" : `${s.goal-s.todayXP} XP to go for today's goal.`));
+  const gp=el("div","picker"); gp.setAttribute("aria-label","Daily goal");
+  GOALS.forEach(g=>{ const b=el("button","chip",`${g.name} · ${g.xp}`); b.setAttribute("aria-pressed",s.goal===g.xp);
+    b.addEventListener("click",()=>{ R().goal=g.xp; save(); refresh(); }); gp.append(b); });
+  gc.append(el("div","rsub","Daily goal"), gp);
+  row.append(gc); p.append(row);
+
+  // Badges
+  const have=earned(s);
+  const bc=el("div","rcard"); bc.append(el("h3",null,`Badges · ${have.size} of ${BADGES.length}`));
+  const bg=el("div","rbadges");
+  BADGES.forEach(b=>{ const x=el("div","rbadge"+(have.has(b.id)?" got":"")); x.append(el("span","bi",b.icon), el("b",null,b.name), el("small",null,b.desc)); bg.append(x); });
+  bc.append(bg); p.append(bc);
+
+  // Ladder
+  const lad=el("div","rcard"); lad.append(el("h3",null,"The road to Scripture Master"), el("p","note","Master verses to climb. A verse counts as mastered when you can say the whole thing and mark it “I know it” on the flashcards."));
+  const ol=el("ol","rladder");
+  LEVELS.forEach((l,i)=>{ const li=el("li",i<s.level?"past":i===s.level?"now":"lock");
+    li.append(el("span","li-i",i<=s.level?l.icon:"🔒"), el("span","li-n",`${i+1}. ${l.name}`), el("span","li-a",l.at===0?"Start":`${l.at} verse${l.at===1?"":"s"}`)); ol.append(li); });
+  lad.append(ol); p.append(lad);
+
+  // How to earn
+  const how=el("div","rcard"); how.append(el("h3",null,"How to earn XP"));
+  const t=el("ul","rhow");
+  [["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
+   ["Finish a Match game or Word search","+15"],["Solve a Hangman puzzle","+10 (+5 perfect)"],["Which verse? round","+2 per right (+5 perfect)"],["Finish a Jeopardy board","+20"]]
+   .forEach(([a,b])=>{ const li=el("li"); li.append(el("span",null,a), el("b",null,b)); t.append(li); });
+  how.append(t); p.append(how);
+}
+
+/* ---------- celebrations ---------- */
+let tbox=null;
+function toast(title, sub, kind){
+  if(!tbox){ tbox=el("div","rtoasts"); tbox.setAttribute("aria-live","polite"); document.body.append(tbox); }
+  const t=el("div","rtoast"+(kind?" "+kind:"")); t.append(el("b",null,title)); if(sub) t.append(el("span",null,sub));
+  tbox.append(t);
+  while(tbox.children.length>4) tbox.firstChild.remove();
+  setTimeout(()=>{ t.classList.add("out"); setTimeout(()=>t.remove(),400); }, 3200);
+}
+function levelUp(i){
+  const L=LEVELS[i], ov=el("div","rover"); ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Level up");
+  const conf=el("div","rconf");
+  const cols=["var(--sun)","var(--sea)","var(--good)","#E86FA0","#8E7CF0"];
+  for(let k=0;k<40;k++){ const c=el("i"); c.style.left=Math.random()*100+"%"; c.style.background=cols[k%cols.length]; c.style.animationDelay=(Math.random()*.6)+"s"; c.style.animationDuration=(1.6+Math.random()*1.4)+"s"; conf.append(c); }
+  const card=el("div","rmodal");
+  card.append(el("div","eyebrow2","Level up!"), el("div","rbig",L.icon), el("h2",null,L.name), el("p","rquote",L.line), el("p","note",`Level ${i+1} of ${LEVELS.length}`));
+  const nx=LEVELS[i+1]; if(nx) card.append(el("p","note",`Next: ${nx.icon} ${nx.name} at ${nx.at} verses`));
+  const ok=el("button","btn sun","Keep going!"); card.append(ok);
+  const close=()=>{ ov.remove(); document.removeEventListener("keydown",esc); };
+  const esc=e=>{ if(e.key==="Escape") close(); };
+  ok.addEventListener("click",close); ov.addEventListener("click",e=>{ if(e.target===ov) close(); }); document.addEventListener("keydown",esc);
+  ov.append(conf,card); document.body.append(ov); ok.focus();
+}
+
+function refresh(){ bar(); panel(); }
+refresh();
+})();
