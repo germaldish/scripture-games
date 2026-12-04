@@ -1,4 +1,10 @@
-/* Firebase settings for cloud save. While this is null, the site has no sign-in and saves on each device only.
-   To turn cloud save on, paste the firebaseConfig object from the Firebase console here (see CLOUD-SETUP.md).
+/* Firebase settings for cloud save (project "scripture-mastery-week"). Set to null to turn sign-in off; the site then saves on each device only.
    These values are meant to be public; the security rules in firestore.rules are what protect each person's data. */
-window.SM_FIREBASE_CONFIG = null;
+window.SM_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDMbIen2dM_64B3rwRfOqYr_9YD_PmjeyM",
+  authDomain: "scripture-mastery-week.firebaseapp.com",
+  projectId: "scripture-mastery-week",
+  storageBucket: "scripture-mastery-week.firebasestorage.app",
+  messagingSenderId: "464262299489",
+  appId: "1:464262299489:web:295667e8a8dfcc88b50f20"
+};
