@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
 <link rel="stylesheet" href="games.css">
+<link rel="stylesheet" href="rewards.css">
 <style>
 /* Layout: a sea-blue header band with the week's reading, a sticky row of game tabs, one game panel at a time in a centered 760px column. */
 :root{
@@ -202,6 +203,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 <header class="hero">
   <div class="wrap">
     <div class="account" id="account" hidden></div>
+    <div class="rbar" id="rbar" hidden></div>
     <div class="eyebrow" id="eyebrow">Come, Follow Me</div>
     <h1 id="heroTitle">Scripture Mastery Week</h1>
     <p id="heroBlock">Loading this week…</p>
@@ -224,6 +226,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     <button class="tab" role="tab" data-tab="jeopardy">Jeopardy</button>
     <button class="tab" role="tab" data-tab="quiz">Which verse?</button>
     <button class="tab" role="tab" data-tab="add">Add a verse</button>
+    <button class="tab" role="tab" data-tab="rewards">🏆 My progress</button>
   </div>
 </nav>
 
@@ -326,6 +329,11 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
       <div class="row"><button class="btn alt" id="quizNew">Start a new round</button><span class="count" id="quizScore"></span></div>
     </section>
 
+    <section class="panel" id="panel-rewards" hidden>
+      <div class="panel-head"><h2>My progress</h2><p>Play any game to earn XP and keep your streak alive. Master verses to climb all 15 levels to Scripture Master.</p></div>
+      <div class="rbody" id="rewardsBody"></div>
+    </section>
+
     <section class="panel" id="panel-add" hidden>
       <div class="panel-head"><h2>Add a verse</h2><p>Want to learn something that isn't on this week's list? Add it here and it joins every game.</p></div>
       <div class="add">
@@ -370,7 +378,8 @@ const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.f
 const showKey = p => p.kq ? "\u201c"+p.key+"\u201d" : p.key;
 const LIST_NAMES = {"scripture-mastery":"Scripture Mastery","doctrinal-mastery":"Doctrinal Mastery","doctrinal-mastery-2018":"Doctrinal Mastery (2018)"};
 let store = { known:{}, custom:[] }, storeKey = "sm-progress";
-try { const s = JSON.parse(localStorage.getItem("sm-progress") || localStorage.getItem("sm-ot2026")); if (s) store = { known:s.known||{}, custom:s.custom||[] }; } catch(e){}
+const normRewards = r => ({ days:{...(r&&r.days)}, wins:{...(r&&r.wins)}, mk:{...(r&&r.mk)}, ...(r&&r.goal?{goal:r.goal}:{}) });
+try { const s = JSON.parse(localStorage.getItem("sm-progress") || localStorage.getItem("sm-ot2026")); if (s) store = { known:s.known||{}, custom:s.custom||[], rewards:normRewards(s.rewards) }; } catch(e){}
 const save = () => { try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch(e){} if(window.SM && SM.onChange) SM.onChange(store); };
 /* Hooks for cloud.js (Google sign-in sync). Signed in, progress is cached per account; signed out, it is this device's own copy. */
 window.SM = {
@@ -379,8 +388,9 @@ window.SM = {
   useKey: k => { storeKey = k; },
   setStore: s => {
     const before = store.custom.map(c=>c.id).join("|");
-    store = { known:{...(s&&s.known)}, custom:[...((s&&s.custom)||[])] };
+    store = { known:{...(s&&s.known)}, custom:[...((s&&s.custom)||[])], rewards:normRewards(s&&s.rewards) };
     try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch(e){}
+    if(window.Rewards) Rewards.refresh();
     if(!DATA) return;
     if(store.custom.map(c=>c.id).join("|") !== before) rebuild();
     else { renderVerses(); renderVanish(); renderBuild(); renderCard(); }
@@ -463,11 +473,12 @@ function renderVerses(){
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["verses","study","cards","vanish","build","match","search","hang","jeopardy","quiz","add"];
+const TABS = ["verses","study","cards","vanish","build","match","search","hang","jeopardy","quiz","add","rewards"];
 function showTab(name){
   if(!TABS.includes(name)) name="verses";
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
   TABS.forEach(t=>{ $("#panel-"+t).hidden = t!==name; });
+  if(name==="rewards" && window.Rewards) Rewards.refresh();
   if(name==="add") loadAll();
 }
 function selectTab(name){ showTab(name); try{history.replaceState(null,"","#"+name);}catch(e){} }
@@ -500,8 +511,8 @@ $("#flip").addEventListener("click",()=>$("#flip").classList.toggle("on"));
 const step = d => { const n=deck.all.length; if(n){ cardIdx=(cardIdx+d+n)%n; renderCard(); } };
 $("#prevCard").addEventListener("click",()=>step(-1));
 $("#nextCard").addEventListener("click",()=>step(1));
-$("#knowIt").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; store.known[v.id]=Date.now(); save(); renderVerses(); renderVanish(); renderBuild(); step(1); });
-$("#learning").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; delete store.known[v.id]; save(); renderVerses(); renderVanish(); renderBuild(); step(1); });
+$("#knowIt").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; const before=Object.keys(store.known).length, isNew=!store.known[v.id]; store.known[v.id]=Date.now(); save(); if(window.Rewards){ if(isNew) Rewards.mastered(v.id,before); else Rewards.practice(v.id,"Reviewed a verse you know"); } renderVerses(); renderVanish(); renderBuild(); step(1); });
+$("#learning").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; delete store.known[v.id]; save(); if(window.Rewards) Rewards.practice(v.id,"Flashcard practice"); renderVerses(); renderVanish(); renderBuild(); step(1); });
 
 /* ---------- disappearing words ---------- */
 const vs={ v:0, hidden:new Set(), letters:false, peek:new Set() };
@@ -531,6 +542,7 @@ $("#hideMore").addEventListener("click",()=>{
   const item=cur(vs.v); if(!item) return;
   const n=item.text.split(/\s+/).length, left=[...Array(n).keys()].filter(i=>!vs.hidden.has(i));
   shuffle(left).slice(0,3).forEach(i=>vs.hidden.add(i)); vs.peek.clear(); renderVanish();
+  if(left.length && vs.hidden.size===n && window.Rewards) Rewards.win("vanish",10,`Every word of ${item.ref} hidden. Say it by heart!`);
 });
 $("#letters").addEventListener("click",()=>{ vs.letters=!vs.letters; renderVanish(); });
 $("#resetVanish").addEventListener("click",()=>{ vs.hidden.clear(); vs.peek.clear(); renderVanish(); });
@@ -567,7 +579,8 @@ function renderBuild(){
     const b=el("button","piece"+(p.used?" used":""),p.t);
     b.addEventListener("click",()=>{
       if(p.used) return;
-      if(p.t===bs.chunks[bs.next]){ p.used=true; bs.next++; renderBuild(); }
+      if(p.t===bs.chunks[bs.next]){ p.used=true; bs.next++; renderBuild();
+        if(bs.next===bs.chunks.length && window.Rewards) Rewards.win("build", bs.misses===0?20:15, bs.misses===0?`Built ${item.ref} with no mistakes!`:`Built ${item.ref}`); }
       else { bs.misses++; b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); }
     });
     box.append(b);
@@ -602,7 +615,8 @@ function flipMatch(i){
   c.up=true; ms.open.push(c); renderMatch();
   if(ms.open.length===2){
     ms.moves++; const [a,b]=ms.open;
-    if(a.key===b.key){ a.done=b.done=true; a.up=b.up=false; ms.open=[]; renderMatch(); }
+    if(a.key===b.key){ a.done=b.done=true; a.up=b.up=false; ms.open=[]; renderMatch();
+      if(ms.cards.every(c=>c.done) && window.Rewards) Rewards.win("match",15,"Match game finished"); }
     else { ms.lock=true; setTimeout(()=>{ a.up=b.up=false; ms.open=[]; ms.lock=false; renderMatch(); },1100); }
   }
 }
@@ -668,7 +682,8 @@ function tapCell(r,c){
     for(let k=0;k<len;k++){ s+=ws.grid[r0+dr*k][c0+dc*k]; cells.push((r0+dr*k)+","+(c0+dc*k)); }
     const rev=[...s].reverse().join("");
     const hit=ws.words.find(w=>!ws.found.has(w)&&(w===s||w===rev));
-    if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k)); }
+    if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k));
+      if(ws.found.size===ws.words.length && window.Rewards) setTimeout(()=>Rewards.win("search",15,"Found every word!")); }
   }
   renderSearch();
 }
@@ -825,6 +840,7 @@ showTab(location.hash.slice(1));
 })();
 </script>
 <script src="games.js"></script>
+<script src="rewards.js"></script>
 <script src="cloud-config.js"></script>
 <script type="module" src="cloud.js"></script>
 
