@@ -135,7 +135,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 .mcard.done{background:var(--good-soft);border-color:var(--good)}
 
 /* Word search */
-.ws{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.6rem;max-width:520px;width:100%}
+.ws{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));touch-action:manipulation;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.6rem;max-width:520px;width:100%}
 .cell{aspect-ratio:1;border:0;border-radius:7px;background:transparent;font-family:var(--f-display);font-weight:600;font-size:clamp(.85rem,3.6vw,1.2rem);display:grid;place-items:center;padding:0}
 .cell.sel{background:var(--sun);color:#3A2600}
 .cell.found{background:var(--good-soft);color:var(--good)}
@@ -222,6 +222,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     <button class="tab" role="tab" data-tab="build">Verse builder</button>
     <button class="tab" role="tab" data-tab="match">Match game</button>
     <button class="tab" role="tab" data-tab="search">Word search</button>
+    <button class="tab" role="tab" data-tab="cross">Crossword</button>
     <button class="tab" role="tab" data-tab="hang">Hangman</button>
     <button class="tab" role="tab" data-tab="jeopardy">Jeopardy</button>
     <button class="tab" role="tab" data-tab="quiz">Which verse?</button>
@@ -299,10 +300,22 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-search" hidden>
-      <div class="panel-head"><h2>Word search</h2><p>Every word comes from this week's verses. Tap the first letter of a word, then its last letter. Words go across, down or slanting.</p></div>
+      <div class="panel-head"><h2>Word search</h2><p>Pick a verse. Every word in the puzzle comes from that verse. Tap the first letter of a word, then its last letter.</p></div>
+      <div class="picker" id="searchPick"></div>
+      <div class="row"><div class="seg2" id="searchLevel"><button class="chip" data-l="easy">Easier</button><button class="chip" data-l="medium">Medium</button><button class="chip" data-l="hard">Harder</button></div><span class="note" id="searchHow"></span></div>
       <div class="words" id="wordList"></div>
       <div class="ws" id="wsGrid"></div>
       <div class="row"><button class="btn alt" id="newSearch">New puzzle</button><span class="note" id="searchNote"></span></div>
+    </section>
+
+    <section class="panel" id="panel-cross" hidden>
+      <div class="panel-head"><h2>Crossword</h2><p>Pick a verse. Every answer is a word from it, and the clues are the blanks in the verse. Tap a square and type. Tap it again to switch between across and down.</p></div>
+      <div class="picker" id="crossPick"></div>
+      <div class="row"><div class="seg2" id="crossLevel"><button class="chip" data-l="easy">Easier</button><button class="chip" data-l="hard">Harder</button></div><span class="note" id="crossHow"></span></div>
+      <div class="xverse" id="xVerse"></div>
+      <div class="words" id="xBank"></div>
+      <div class="xgrid" id="xGrid"></div>
+      <div class="row"><button class="btn alt" id="xCheck">Check my letters</button><button class="btn alt" id="xReveal">Show answers</button><button class="btn" id="xNew">New puzzle</button><span class="note" id="xNote" aria-live="polite"></span></div>
     </section>
 
     <section class="panel" id="panel-hang" hidden>
@@ -316,8 +329,9 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-jeopardy" hidden>
-      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>Split into teams. Take turns picking a square, read the clue out loud, then show the answer and give the points to whoever got it. The 500 row uses this week's verse.</p></div>
+      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>Split into teams and tap a team's name to rename it. Take turns picking a square and read the clue out loud. Answer before the clock runs out! While a clue is up, the other tabs are locked, and leaving the page loses the clue. One square is a hidden Daily Double.</p></div>
       <div class="row"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
+      <div class="row jpopts"><label>Timer <select id="jpTime"><option value="0">Off</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><button class="chip" id="jpSound" aria-pressed="true">🔊 Sound on</button><label><input type="checkbox" id="jpMinus"> Wrong answers lose points</label></div>
       <div class="jpboard" id="jpBoard"></div>
       <div class="jpclue" id="jpClue" hidden></div>
       <div class="row"><button class="btn alt" id="jpNew">New board</button><span class="note" id="jpStatus"></span></div>
@@ -473,9 +487,10 @@ function renderVerses(){
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["verses","study","cards","vanish","build","match","search","hang","jeopardy","quiz","add","rewards"];
+const TABS = ["verses","study","cards","vanish","build","match","search","cross","hang","jeopardy","quiz","add","rewards"];
 function showTab(name){
   if(!TABS.includes(name)) name="verses";
+  if(document.body.classList.contains("jp-lock") && name!=="jeopardy"){ try{history.replaceState(null,"","#jeopardy");}catch(e){} return; }
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
   TABS.forEach(t=>{ $("#panel-"+t).hidden = t!==name; });
   if(name==="rewards" && window.Rewards) Rewards.refresh();
@@ -624,26 +639,34 @@ $("#resetMatch").addEventListener("click",newMatch);
 
 /* ---------- word search ---------- */
 const STOP=new Set("THAT THIS WITH THEE THOU THINE THEY THEM THEIR UNTO UPON SHALL HATH DOTH FROM HAVE WILL WHICH WHAT WHEN WERE YOUR SHOW THERE THESE THOSE ALSO INTO EVEN BEEN ARE NOT FOR AND THE SAID SAITH NEITHER NOR BUT YEA".split(" "));
-function searchWords(){
-  const out=[], seen=new Set();
-  const add = src => { for(const raw of src.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/)){ if(out.length>=10) return; if(raw.length<4||raw.length>11||STOP.has(raw)||seen.has(raw)) continue; seen.add(raw); out.push(raw); } };
-  deck.all.forEach(v=>add(v.text));
-  return out;
+/* Words for a puzzle come only from one verse: the one picked above the grid. */
+function verseWords(text, max, maxLen){
+  const all=[...new Set(text.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w && !STOP.has(w) && w.length<=maxLen))];
+  let pick=all.filter(w=>w.length>=4);
+  if(pick.length<5) pick=all.filter(w=>w.length>=3);
+  return shuffle(pick).slice(0,max);
 }
-const N=11, ws={ words:[], grid:[], found:new Set(), start:null, foundCells:new Set() };
+const WS_LEVELS={
+  easy:  { n:9,  max:6,  dirs:[[0,1],[1,0]], how:"Words go across and down." },
+  medium:{ n:11, max:9,  dirs:[[0,1],[1,0],[1,1],[-1,1]], how:"Words go across, down and slanting." },
+  hard:  { n:12, max:12, dirs:[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]], how:"Words go every way, even backwards." }
+};
+let wsLevel="medium"; try{ wsLevel=localStorage.getItem("sm-ws-level")||"medium"; if(!WS_LEVELS[wsLevel]) wsLevel="medium"; }catch(e){}
+const ws={ v:0, n:11, words:[], grid:[], found:new Set(), start:null, foundCells:new Set() };
 function newSearch(){
-  let words=searchWords();
-  const dirs=[[0,1],[1,0],[1,1],[-1,1]];
-  for(let attempt=0;attempt<80;attempt++){
+  const item=cur(ws.v), lv=WS_LEVELS[wsLevel], N=lv.n; ws.n=N;
+  let words=item ? verseWords(item.text, lv.max, N) : [];
+  let done=false;
+  for(let attempt=0;attempt<120 && !done;attempt++){
     if(attempt && attempt%20===0) words=words.slice(0,-1);
     const g=Array.from({length:N},()=>Array(N).fill("")); let ok=true;
     for(const w of [...words].sort((a,b)=>b.length-a.length)){
       let placed=false;
-      for(let t=0;t<300&&!placed;t++){
-        const [dr,dc]=dirs[Math.floor(Math.random()*dirs.length)];
+      for(let t=0;t<400&&!placed;t++){
+        const [dr,dc]=lv.dirs[Math.floor(Math.random()*lv.dirs.length)];
         const r=Math.floor(Math.random()*N), c=Math.floor(Math.random()*N);
         const er=r+dr*(w.length-1), ec=c+dc*(w.length-1);
-        if(er<0||er>=N||ec>=N) continue;
+        if(er<0||er>=N||ec<0||ec>=N) continue;
         let fits=true;
         for(let k=0;k<w.length;k++){ const x=g[r+dr*k][c+dc*k]; if(x && x!==w[k]){fits=false;break;} }
         if(!fits) continue;
@@ -653,16 +676,21 @@ function newSearch(){
       if(!placed){ ok=false; break; }
     }
     if(!ok) continue;
-    const A="ABCDEFGHIJKLMNOPRSTUWY";
-    ws.grid=g.map(row=>row.map(x=>x||A[Math.floor(Math.random()*A.length)])); ws.words=words;
-    break;
+    // Harder puzzles fill the gaps with letters from the verse itself, so the decoys look like real words.
+    const A = wsLevel==="hard" && item ? item.text.toUpperCase().replace(/[^A-Z]/g,"") : "ABCDEFGHIJKLMNOPRSTUWY";
+    ws.grid=g.map(row=>row.map(x=>x||A[Math.floor(Math.random()*A.length)])); ws.words=words.sort(); done=true;
   }
+  if(!done){ ws.grid=[]; ws.words=[]; }
   ws.found.clear(); ws.foundCells.clear(); ws.start=null; renderSearch();
 }
 function renderSearch(){
+  picker("#searchPick",()=>ws.v,i=>{ ws.v=i; newSearch(); });
+  document.querySelectorAll("#searchLevel .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===wsLevel));
+  $("#searchHow").textContent=WS_LEVELS[wsLevel].how;
   const wl=$("#wordList"); wl.replaceChildren();
   ws.words.forEach(w=>wl.append(el("span",ws.found.has(w)?"got":null,w)));
-  const g=$("#wsGrid"); g.replaceChildren();
+  const g=$("#wsGrid"), N=ws.n; g.replaceChildren(); g.style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
+  if(!ws.grid.length){ g.append(el("p","note","No verse to make a puzzle from. Pick another week or add a verse.")); $("#searchNote").textContent=""; return; }
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){
     const key=r+","+c;
     const b=el("button","cell"+(ws.foundCells.has(key)?" found":"")+(ws.start&&ws.start[0]===r&&ws.start[1]===c?" sel":""),ws.grid[r]?.[c]||"");
@@ -683,11 +711,12 @@ function tapCell(r,c){
     const rev=[...s].reverse().join("");
     const hit=ws.words.find(w=>!ws.found.has(w)&&(w===s||w===rev));
     if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k));
-      if(ws.found.size===ws.words.length && window.Rewards) setTimeout(()=>Rewards.win("search",15,"Found every word!")); }
+      if(ws.found.size===ws.words.length && window.Rewards) setTimeout(()=>Rewards.win("search",wsLevel==="hard"?20:15,"Found every word!")); }
   }
   renderSearch();
 }
 $("#newSearch").addEventListener("click",newSearch);
+document.querySelectorAll("#searchLevel .chip").forEach(b=>b.addEventListener("click",()=>{ wsLevel=b.dataset.l; try{localStorage.setItem("sm-ws-level",wsLevel);}catch(e){} newSearch(); }));
 
 /* ---------- add a verse ---------- */
 let ALL=null, allLoading=false;

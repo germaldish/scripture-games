@@ -20,12 +20,16 @@
 .rbig{font-size:4rem;line-height:1}
 .eyebrow2{font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .rquote{font-family:var(--f-scripture);font-style:italic}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}
 .rstat{font-family:var(--f-display);font-size:2.2rem;font-weight:700;line-height:1}
 .rsub{color:var(--muted);font-weight:700;font-size:.9rem}
 .rnudge{font-weight:800;color:var(--bad)}
-.rcal{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;margin:.3rem 0}
-.rday{aspect-ratio:1;border-radius:8px;background:var(--sea-soft);display:grid;place-items:center;font-weight:800;font-size:.8rem;color:var(--surface)}
+.rcard>*{min-width:0}
+.rcard:not(.rlevel){grid-template-columns:minmax(0,1fr)}
+.rcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin:.3rem 0;width:100%;max-width:340px}
+.rdow{text-align:center;font-size:.7rem;font-weight:800;color:var(--muted);letter-spacing:.04em}
+.rday.fut{opacity:.35}
+.rday{aspect-ratio:1;min-width:0;border-radius:8px;background:var(--sea-soft);display:grid;place-items:center;font-weight:800;font-size:.8rem;color:var(--surface)}
 .rday.on{background:var(--sun);color:#3A2600}
 .rday.sh{background:var(--sea-soft)}
 .rday.today{outline:2px solid var(--sea);outline-offset:1px}
