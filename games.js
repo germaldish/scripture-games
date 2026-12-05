@@ -51,10 +51,11 @@ function newHang(){
 function guessHang(ch){
   if(hm.done||!hm.item||hm.guessed.has(ch)) return;
   hm.guessed.add(ch);
-  if(!hm.answer.includes(ch)) hm.miss++;
+  const hit=hm.answer.includes(ch); if(!hit) hm.miss++;
   const solved=[...hm.answer].every(c=>!/[A-Z]/.test(c)||hm.guessed.has(c));
   if(solved||hm.miss>=MAXMISS) hm.done=true;
   renderHang();
+  if(!solved) sfx(hm.miss>=MAXMISS ? "lose" : hit ? "correct" : "wrong");
   if(solved && window.Rewards) Rewards.win("hang", hm.miss===0?15:10, hm.miss===0?"Perfect! Your lamp is full.":"Puzzle solved!");
 }
 function renderHang(){
@@ -107,7 +108,7 @@ const saveTeams=()=>{ try{ localStorage.setItem("sm-jp-teams",JSON.stringify(jp.
 /* Sound: an original tune made on the fly with Web Audio (no recordings). */
 const Snd=(()=>{
   let ctx=null, loop=null;
-  const ac=()=>{ if(!ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; ctx=new A(); } if(ctx.state==="suspended") ctx.resume(); return ctx; };
+  const ac=()=>{ if(window.Sfx && Sfx.muted) return null; if(!ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; ctx=new A(); } if(ctx.state==="suspended") ctx.resume(); return ctx; };
   const hz=m=>440*Math.pow(2,(m-69)/12);
   function note(m,t,len,type="triangle",vol=.13){ const c=ac(); if(!c) return; const o=c.createOscillator(), g=c.createGain();
     o.type=type; o.frequency.value=hz(m); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0005,t+len);
@@ -126,6 +127,9 @@ const Snd=(()=>{
     no(){ if(!jpPrefs.sound) return; const c=ac(); if(!c) return; const t=c.currentTime; note(60,t,.2,"square",.05); note(55,t+.18,.35,"square",.05); }
   };
 })();
+
+/* The site-wide mute (sounds.js) also stops the Jeopardy music. */
+window.gamesSoundOff=()=>Snd.stop();
 
 function clueFor(cat,p){
   const w=gw(p.text);
@@ -285,6 +289,7 @@ function renderQuiz(){
     if(qz.answered){ if(p.id===qz.q.target.id) b.classList.add("right"); else if(p.id===qz.picked) b.classList.add("wrong"); b.disabled=true; }
     b.addEventListener("click",()=>{ if(qz.answered) return; qz.answered=true; qz.picked=p.id; qz.n++;
       if(p.id===qz.q.target.id){ qz.right++; qz.streak++; } else qz.streak=0; renderQuiz();
+      if(qz.n<qz.ROUND || !window.Rewards) sfx(p.id===qz.q.target.id?"correct":"wrong",{step:qz.streak-1});
       if(qz.n>=qz.ROUND && window.Rewards){ const perfect=qz.right===qz.ROUND; if(perfect) Rewards.win("quizPerfect",5,"A perfect round!"); Rewards.win("quiz",Math.max(2,2*qz.right),`${qz.right} of ${qz.ROUND} right`); } });
     opts.append(b);
   });
@@ -388,7 +393,9 @@ function xPaint(){
   document.querySelectorAll("#xVerse .xb").forEach(s=>s.classList.toggle("now",!!cur && s.dataset.w===cur.w));
   xw.words.forEach(w=>{ document.querySelectorAll(`#xVerse .xb[data-w="${w.w}"]`).forEach(s=>{ const d=xDone(w); s.classList.toggle("ok",d); s.querySelector(".xt").textContent = d ? w.w.toLowerCase() : "_".repeat(w.w.length); }); });
   document.querySelectorAll("#xBank span").forEach(s=>s.classList.toggle("got", xw.words.some(w=>w.w===s.textContent && xDone(w))));
-  const left=xw.words.filter(w=>!xDone(w)).length;
+  const left=xw.words.filter(w=>!xDone(w)).length, filled=xw.words.length-left;
+  if(left && !xw.revealed && filled>(xw.heard||0)) sfx("correct",{step:filled});
+  xw.heard=filled;
   if(!xw.words.length) $("#xNote").textContent="";
   else if(!left){
     $("#xNote").textContent = xw.revealed ? "Here are the answers. Try a new puzzle!" : "You solved the crossword! 🎉";

@@ -3,7 +3,7 @@
 
    Firestore layout (one tree per signed-in user; rules in firestore.rules only let a user touch their own tree):
      users/{uid}                  { name, createdAt, lastSeen }            profile
-     users/{uid}/data/progress    { known: {passageId: ms}, custom: [...], rewards: {days, wins, mk, goal}, updatedAt }
+     users/{uid}/data/progress    { known: {passageId: ms}, custom: [...], rewards: {days, wins, mk, goal, rd, rw}, updatedAt }
                                   rewards (see rewards.js): days {date: xp} and wins {game: n} go up as increments so two devices add up.
    Later features get their own collection under users/{uid}, for example users/{uid}/notes/{noteId}.
 
@@ -30,7 +30,7 @@ async function start() {
   let unsub = null, ref = null, last = null, deleteArmed = false;
 
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const normR = r => ({ days: { ...(r && r.days) }, wins: { ...(r && r.wins) }, mk: { ...(r && r.mk) }, ...(r && r.goal ? { goal: r.goal } : {}) });
+  const normR = r => ({ days: { ...(r && r.days) }, wins: { ...(r && r.wins) }, mk: { ...(r && r.mk) }, rd: { ...(r && r.rd) }, rw: { ...(r && r.rw) }, ...(r && r.goal ? { goal: r.goal } : {}) });
   const norm = s => ({ known: { ...(s && s.known) }, custom: [...((s && s.custom) || [])], rewards: normR(s && s.rewards) });
   const deviceStore = () => { try { return norm(JSON.parse(localStorage.getItem(DEVICE_KEY))); } catch (e) { return norm(null); } };
   const same = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
@@ -98,6 +98,8 @@ async function start() {
       else if (d < 0) args.push(new F.FieldPath("rewards", m, k), nr[m][k]);
     }
     for (const id in nr.mk) if (!pr.mk[id]) args.push(new F.FieldPath("rewards", "mk", id), 1);
+    // Chapters read (rd) and finished weeks (rw) are set field by field, so two devices checking different chapters both stick.
+    for (const m of ["rd", "rw"]) for (const k in nr[m]) if (nr[m][k] !== pr[m][k]) args.push(new F.FieldPath("rewards", m, k), nr[m][k]);
     if (nr.goal && nr.goal !== pr.goal) args.push(new F.FieldPath("rewards", "goal"), nr.goal);
     last = next;
     if (!args.length) return;
@@ -140,6 +142,7 @@ async function start() {
         // XP and game wins earned on this device are added on top of the account's.
         for (const m of ["days", "wins"]) for (const k in dev.rewards[m]) s.rewards[m][k] = (+s.rewards[m][k] || 0) + (+dev.rewards[m][k] || 0);
         Object.assign(s.rewards.mk, dev.rewards.mk);
+        for (const m of ["rd", "rw"]) for (const k in dev.rewards[m]) if (dev.rewards[m][k] && !s.rewards[m][k]) s.rewards[m][k] = dev.rewards[m][k];
         SM.setStore(s); push(s);
         try { localStorage.setItem("sm-merged-" + user.uid, "1"); } catch (e) {}
       }, () => { try { localStorage.setItem("sm-merged-" + user.uid, "1"); } catch (e) {} });
