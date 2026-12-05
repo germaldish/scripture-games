@@ -40,6 +40,7 @@ const BADGES = [
   { id:"build10",  icon:"🧱", name:"Master Builder",       desc:"Build 10 verses in Verse builder",       test:s=>w(s,"build")>=10 },
   { id:"match5",   icon:"🃏", name:"Match Maker",          desc:"Finish 5 Match games",                   test:s=>w(s,"match")>=5 },
   { id:"search5",  icon:"🔎", name:"Word Detective",       desc:"Finish 5 Word searches",                 test:s=>w(s,"search")>=5 },
+  { id:"cross5",   icon:"✏️", name:"Puzzle Solver",        desc:"Solve 5 Crosswords",                     test:s=>w(s,"cross")>=5 },
   { id:"vanish5",  icon:"🌬️", name:"By Heart",             desc:"Hide every word of a verse 5 times",     test:s=>w(s,"vanish")>=5 },
   { id:"quiz10",   icon:"⚡", name:"Quick Draw",           desc:"Play 10 rounds of Which verse?",         test:s=>w(s,"quiz")>=10 },
   { id:"perfect",  icon:"💯", name:"Sharp Sword",          desc:"Get a perfect round in Which verse?",    test:s=>w(s,"quizPerfect")>=1 },
@@ -145,10 +146,13 @@ function panel(){
   const row=el("div","rgrid");
   const sc=el("div","rcard");
   sc.append(el("div","rstat",`🔥 ${s.streak}`), el("div","rsub",`day streak · best ${s.best}`));
+  // Last week and this week, Sunday to Saturday, with the day letters on top. Days after today are faded.
   const cal=el("div","rcal");
-  for(let i=13;i>=0;i--){
-    const d=addDay(s.today,-i), on=(s.days[d]||0)>0, sh=s.shielded.has(d);
-    const c=el("span","rday"+(on?" on":"")+(sh?" sh":"")+(d===s.today?" today":""), on?"✓":sh?"🛡️":"");
+  const dow=new Date(s.today+"T12:00:00Z").getUTCDay(), start=addDay(s.today,-dow-7);
+  ["S","M","T","W","T","F","S"].forEach(x=>cal.append(el("span","rdow",x)));
+  for(let i=0;i<14;i++){
+    const d=addDay(start,i), on=(s.days[d]||0)>0, sh=s.shielded.has(d), fut=d>s.today;
+    const c=el("span","rday"+(on?" on":"")+(sh?" sh":"")+(d===s.today?" today":"")+(fut?" fut":""), on?"✓":sh?"🛡️":"");
     c.title=new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+(on?` · ${s.days[d]} XP`:sh?" · covered by a shield":"");
     cal.append(c);
   }
@@ -185,7 +189,7 @@ function panel(){
   const how=el("div","rcard"); how.append(el("h3",null,"How to earn XP"));
   const t=el("ul","rhow");
   [["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
-   ["Finish a Match game or Word search","+15"],["Solve a Hangman puzzle","+10 (+5 perfect)"],["Which verse? round","+2 per right (+5 perfect)"],["Finish a Jeopardy board","+20"]]
+   ["Finish a Match game or Word search","+15 (+5 harder)"],["Solve a Crossword","+15 (+5 harder)"],["Solve a Hangman puzzle","+10 (+5 perfect)"],["Which verse? round","+2 per right (+5 perfect)"],["Finish a Jeopardy board","+20"]]
    .forEach(([a,b])=>{ const li=el("li"); li.append(el("span",null,a), el("b",null,b)); t.append(li); });
   how.append(t); p.append(how);
 }
