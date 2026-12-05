@@ -234,6 +234,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 <main>
   <div class="wrap">
     <section class="panel" id="panel-verses">
+      <div class="card readbox" id="readBox" hidden></div>
       <div class="group"><h3 class="gh">Learn this week</h3><div id="gFocus" class="group"></div></div>
       <div class="group"><h3 class="gh">Keep reviewing</h3><p class="note" style="margin:0">Mastery verses from earlier this year. A few different ones come back each week.</p><div id="gReview" class="group"></div></div>
       <div class="group"><h3 class="gh">Your own verses</h3><div id="gCustom" class="group"></div></div>
@@ -392,7 +393,7 @@ const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.f
 const showKey = p => p.kq ? "\u201c"+p.key+"\u201d" : p.key;
 const LIST_NAMES = {"scripture-mastery":"Scripture Mastery","doctrinal-mastery":"Doctrinal Mastery","doctrinal-mastery-2018":"Doctrinal Mastery (2018)"};
 let store = { known:{}, custom:[] }, storeKey = "sm-progress";
-const normRewards = r => ({ days:{...(r&&r.days)}, wins:{...(r&&r.wins)}, mk:{...(r&&r.mk)}, ...(r&&r.goal?{goal:r.goal}:{}) });
+const normRewards = r => ({ days:{...(r&&r.days)}, wins:{...(r&&r.wins)}, mk:{...(r&&r.mk)}, rd:{...(r&&r.rd)}, rw:{...(r&&r.rw)}, ...(r&&r.goal?{goal:r.goal}:{}) });
 try { const s = JSON.parse(localStorage.getItem("sm-progress") || localStorage.getItem("sm-ot2026")); if (s) store = { known:s.known||{}, custom:s.custom||[], rewards:normRewards(s.rewards) }; } catch(e){}
 const save = () => { try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch(e){} if(window.SM && SM.onChange) SM.onChange(store); };
 /* Hooks for cloud.js (Google sign-in sync). Signed in, progress is cached per account; signed out, it is this device's own copy. */
@@ -406,10 +407,12 @@ window.SM = {
     try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch(e){}
     if(window.Rewards) Rewards.refresh();
     if(!DATA) return;
+    if(window.Rewards) Rewards.reading();
     if(store.custom.map(c=>c.id).join("|") !== before) rebuild();
     else { renderVerses(); renderVanish(); renderBuild(); renderCard(); }
   }
 };
+const sfx = (n,o) => { if(window.Sfx) Sfx.play(n,o); };
 const fmtDate = iso => new Date(iso+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
 const toItem = p => ({ id:p.id, ref:p.ref, key:p.key||"", kq:!!p.kq, lists:p.lists||[], verses:p.v||[], text:(p.v||[]).map(x=>x[1]).join(" "), week:p.week });
 
@@ -522,8 +525,8 @@ function renderCard(){
   $("#cardBack").replaceChildren(el("div","ref",v.ref), el("p","scripture",v.text));
   $("#cardCount").textContent=`Card ${cardIdx+1} of ${n}` + (store.known[v.id] ? " · known" : "");
 }
-$("#flip").addEventListener("click",()=>$("#flip").classList.toggle("on"));
-const step = d => { const n=deck.all.length; if(n){ cardIdx=(cardIdx+d+n)%n; renderCard(); } };
+$("#flip").addEventListener("click",()=>{ $("#flip").classList.toggle("on"); sfx("flip"); });
+const step = d => { const n=deck.all.length; if(n){ cardIdx=(cardIdx+d+n)%n; renderCard(); sfx("flip"); } };
 $("#prevCard").addEventListener("click",()=>step(-1));
 $("#nextCard").addEventListener("click",()=>step(1));
 $("#knowIt").addEventListener("click",()=>{ const v=deck.all[cardIdx]; if(!v) return; const before=Object.keys(store.known).length, isNew=!store.known[v.id]; store.known[v.id]=Date.now(); save(); if(window.Rewards){ if(isNew) Rewards.mastered(v.id,before); else Rewards.practice(v.id,"Reviewed a verse you know"); } renderVerses(); renderVanish(); renderBuild(); step(1); });
@@ -556,7 +559,7 @@ function renderVanish(){
 $("#hideMore").addEventListener("click",()=>{
   const item=cur(vs.v); if(!item) return;
   const n=item.text.split(/\s+/).length, left=[...Array(n).keys()].filter(i=>!vs.hidden.has(i));
-  shuffle(left).slice(0,3).forEach(i=>vs.hidden.add(i)); vs.peek.clear(); renderVanish();
+  shuffle(left).slice(0,3).forEach(i=>vs.hidden.add(i)); vs.peek.clear(); renderVanish(); sfx("whoosh");
   if(left.length && vs.hidden.size===n && window.Rewards) Rewards.win("vanish",10,`Every word of ${item.ref} hidden. Say it by heart!`);
 });
 $("#letters").addEventListener("click",()=>{ vs.letters=!vs.letters; renderVanish(); });
@@ -594,9 +597,9 @@ function renderBuild(){
     const b=el("button","piece"+(p.used?" used":""),p.t);
     b.addEventListener("click",()=>{
       if(p.used) return;
-      if(p.t===bs.chunks[bs.next]){ p.used=true; bs.next++; renderBuild();
+      if(p.t===bs.chunks[bs.next]){ p.used=true; bs.next++; renderBuild(); if(bs.next<bs.chunks.length) sfx("correct",{step:Math.floor(bs.next/2)});
         if(bs.next===bs.chunks.length && window.Rewards) Rewards.win("build", bs.misses===0?20:15, bs.misses===0?`Built ${item.ref} with no mistakes!`:`Built ${item.ref}`); }
-      else { bs.misses++; b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); }
+      else { bs.misses++; sfx("wrong"); b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); }
     });
     box.append(b);
   });
@@ -627,12 +630,12 @@ function renderMatch(){
 }
 function flipMatch(i){
   const c=ms.cards[i]; if(ms.lock||c.up||c.done) return;
-  c.up=true; ms.open.push(c); renderMatch();
+  c.up=true; ms.open.push(c); renderMatch(); if(ms.open.length<2) sfx("flip");
   if(ms.open.length===2){
     ms.moves++; const [a,b]=ms.open;
-    if(a.key===b.key){ a.done=b.done=true; a.up=b.up=false; ms.open=[]; renderMatch();
+    if(a.key===b.key){ a.done=b.done=true; a.up=b.up=false; ms.open=[]; renderMatch(); if(!ms.cards.every(c=>c.done)) sfx("correct");
       if(ms.cards.every(c=>c.done) && window.Rewards) Rewards.win("match",15,"Match game finished"); }
-    else { ms.lock=true; setTimeout(()=>{ a.up=b.up=false; ms.open=[]; ms.lock=false; renderMatch(); },1100); }
+    else { ms.lock=true; sfx("wrong"); setTimeout(()=>{ a.up=b.up=false; ms.open=[]; ms.lock=false; renderMatch(); },1100); }
   }
 }
 $("#resetMatch").addEventListener("click",newMatch);
@@ -710,8 +713,9 @@ function tapCell(r,c){
     for(let k=0;k<len;k++){ s+=ws.grid[r0+dr*k][c0+dc*k]; cells.push((r0+dr*k)+","+(c0+dc*k)); }
     const rev=[...s].reverse().join("");
     const hit=ws.words.find(w=>!ws.found.has(w)&&(w===s||w===rev));
-    if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k));
+    if(hit){ ws.found.add(hit); cells.forEach(k=>ws.foundCells.add(k)); if(ws.found.size<ws.words.length) sfx("correct",{step:ws.found.size});
       if(ws.found.size===ws.words.length && window.Rewards) setTimeout(()=>Rewards.win("search",wsLevel==="hard"?20:15,"Found every word!")); }
+    else sfx("wrong");
   }
   renderSearch();
 }
@@ -855,7 +859,7 @@ $("#podSel").addEventListener("change",renderPod);
 function rebuild(){
   deck = weekDeck(L);
   cardIdx=0; vs.v=0; vs.hidden.clear(); vs.peek.clear(); bs.v=0;
-  renderHeader(); renderVerses(); renderStudy(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
+  renderHeader(); renderVerses(); renderStudy(); if(window.Rewards) Rewards.reading(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
   if(window.gamesRebuild) gamesRebuild();
 }
 showTab(location.hash.slice(1));
@@ -864,10 +868,11 @@ showTab(location.hash.slice(1));
   catch(e){ $("#heroBlock").textContent="The weekly schedule didn't load. Check your connection and reload the page."; return; }
   const now=findToday(); setYear(now.y.id); L=now.w.n;
   fillYearSelect(); fillWeekSelect(); rebuild();
-  try { const r=await fetch("study.json",{cache:"no-cache"}); if(!r.ok) throw 0; STUDY=await r.json(); renderStudy(); }
+  try { const r=await fetch("study.json",{cache:"no-cache"}); if(!r.ok) throw 0; STUDY=await r.json(); renderStudy(); if(window.Rewards) Rewards.reading(); }
   catch(e){ $("#studyIntro").textContent="The study links didn't load. Check your connection and reload the page."; }
 })();
 </script>
+<script src="sounds.js"></script>
 <script src="games.js"></script>
 <script src="rewards.js"></script>
 <script src="cloud-config.js"></script>

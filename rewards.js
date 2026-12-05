@@ -6,6 +6,9 @@
      wins: { game: times finished }                badges come from this
      mk:   { passageId: 1 }                        verses that already paid the "new verse mastered" bonus
      goal: daily XP goal
+     rd:   { "yearId|book|chapter|fromVerse": "YYYY-MM-DD" or 0 }   chapters checked off as read (0 = unchecked
+                                                   again; the key stays so the XP is only ever paid once)
+     rw:   { "yearId|week": "YYYY-MM-DD" }         weeks whose whole reading was finished (bonus paid once)
    Levels count mastered verses, which are the verses marked "I know it" (store.known). */
 (function(){
 const LEVELS = [
@@ -46,12 +49,20 @@ const BADGES = [
   { id:"perfect",  icon:"💯", name:"Sharp Sword",          desc:"Get a perfect round in Which verse?",    test:s=>w(s,"quizPerfect")>=1 },
   { id:"jeopardy3",icon:"🎉", name:"Game Night",           desc:"Finish 3 Jeopardy boards",               test:s=>w(s,"jeopardy")>=3 },
   { id:"explorer", icon:"🗺️", name:"Explorer",             desc:"Finish every kind of game once",         test:s=>GAMES.every(g=>w(s,g)>=1) },
+  { id:"read1",    icon:"📗", name:"Open Book",            desc:"Check off your first chapter",           test:s=>s.read>=1 },
+  { id:"read25",   icon:"🍞", name:"Feast upon the Word",  desc:"Read 25 chapters (2 Nephi 32:3)",        test:s=>s.read>=25 },
+  { id:"read100",  icon:"📚", name:"Search the Scriptures",desc:"Read 100 chapters (John 5:39)",          test:s=>s.read>=100 },
+  { id:"read250",  icon:"🌳", name:"Nourished by the Word",desc:"Read 250 chapters (Moroni 6:4)",         test:s=>s.read>=250 },
+  { id:"week1",    icon:"✅", name:"Week Well Read",       desc:"Read every chapter for a week",          test:s=>s.readWeeks>=1 },
+  { id:"week4",    icon:"🗓️", name:"Month of Study",       desc:"Finish the reading for 4 weeks",         test:s=>s.readWeeks>=4 },
+  { id:"week13",   icon:"🌾", name:"Season of Harvest",    desc:"Finish the reading for 13 weeks",        test:s=>s.readWeeks>=13 },
+  { id:"book1",    icon:"📕", name:"Cover to Cover",       desc:"Read every chapter of a book",           test:s=>s.books>=1 },
   { id:"xp1000",   icon:"🌟", name:"A Thousand Points of Light", desc:"Earn 1,000 XP",                     test:s=>s.xp>=1000 },
 ];
 const w = (s,g) => s.wins[g]||0;
 
 /* ---------- state ---------- */
-const R = () => { const s=SM.getStore(); if(!s.rewards) s.rewards={days:{},wins:{},mk:{}}; return s.rewards; };
+const R = () => { const s=SM.getStore(); if(!s.rewards) s.rewards={days:{},wins:{},mk:{},rd:{},rw:{}}; const r=s.rewards; r.rd=r.rd||{}; r.rw=r.rw||{}; return r; };
 const goalOf = r => GOALS.some(g=>g.xp===r.goal) ? r.goal : 30;
 const addDay = (iso,n) => { const d=new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const levelIndex = n => { let i=0; LEVELS.forEach((l,k)=>{ if(n>=l.at) i=k; }); return i; };
@@ -71,41 +82,61 @@ function stats(){
   }
   const xp=Object.values(days).reduce((a,b)=>a+(+b||0),0);
   const known=Object.keys(SM.getStore().known||{}).length;
-  return { days, today, goal, streak, best, shields, shielded, xp, todayXP:days[today]||0,
+  const rd=r.rd||{}, read=Object.values(rd).filter(Boolean).length, readWeeks=Object.values(r.rw||{}).filter(Boolean).length;
+  return { days, today, goal, streak, best, shields, shielded, xp, todayXP:days[today]||0, read, readWeeks, books:booksRead(rd),
     goalDays:Object.values(days).filter(x=>x>=goal).length, wins:r.wins||{}, known, level:levelIndex(known) };
 }
+/* Books finished: every chapter a Come Follow Me year schedules for that book is checked off. */
+function booksRead(rd){
+  if(typeof DATA==="undefined" || !DATA) return 0;
+  let n=0;
+  for(const y of DATA.years){
+    const by={};
+    for(const w of y.weeks) for(const ref of (w.refs||[])) (by[ref[0]]=by[ref[0]]||[]).push(readKey(y.id,ref));
+    for(const b in by) if(by[b].every(k=>rd[k])) n++;
+  }
+  return n;
+}
+const readKey = (yid,[bk,c,v1]) => `${yid}|${bk}|${c}|${v1||""}`;
 const earned = s => new Set(BADGES.filter(b=>b.test(s)).map(b=>b.id));
 
 /* ---------- earning ---------- */
 const seenToday = new Set();   // flashcard reviews pay once per verse per day on this visit
-function earn(xp, why, game){
+const sfx = (n,o) => { if(window.Sfx) Sfx.play(n,o); };
+/* change(): an optional edit made after the "before" snapshot, so badges it unlocks are announced. */
+function earn(xp, why, game, sound, change){
   const r=R(), before=stats();
+  if(change) change();
   r.days=r.days||{}; r.wins=r.wins||{};
   r.days[before.today]=(r.days[before.today]||0)+xp;
   if(game) r.wins[game]=(r.wins[game]||0)+1;
   save();
   const after=stats();
+  // One sound for the XP, then a bigger one for each celebration, spaced out so they don't pile up.
+  let d=0; const next=n=>{ d+=.55; sfx(n,{delay:d}); };
+  if(sound!==false) sfx(sound||"xp");
   toast(`+${xp} XP`, why);
-  if(!before.todayXP) toast(`🔥 ${after.streak}-day streak!`, after.streak>1 ? "You kept your streak going." : "Come back tomorrow to make it 2.", "fire");
-  if(before.todayXP<after.goal && after.todayXP>=after.goal) toast("🎯 Daily goal reached!", `${after.goal} XP today. Well done!`, "goal");
+  if(!before.todayXP){ toast(`🔥 ${after.streak}-day streak!`, after.streak>1 ? "You kept your streak going." : "Come back tomorrow to make it 2.", "fire"); next("streak"); }
+  if(before.todayXP<after.goal && after.todayXP>=after.goal){ toast("🎯 Daily goal reached!", `${after.goal} XP today. Well done!`, "goal"); next("goal"); }
   const had=earned(before);
-  BADGES.filter(b=>!had.has(b.id) && b.test(after)).forEach(b=>toast(`${b.icon} New badge: ${b.name}`, b.desc, "badge"));
+  BADGES.filter(b=>!had.has(b.id) && b.test(after)).forEach(b=>{ toast(`${b.icon} New badge: ${b.name}`, b.desc, "badge"); next("badge"); });
   refresh();
 }
 const Rewards = window.Rewards = {
   LEVELS, stats,
-  win(game, xp, why){ earn(xp, why, game); },
+  win(game, xp, why){ earn(xp, why, game, "win"); },
   practice(id, why){ const k=todayISO()+id; if(seenToday.has(k)) return; seenToday.add(k); earn(2, why||"Flashcard practice"); },
   /* Call after a verse is marked "I know it". beforeCount = how many were known before the mark. */
   mastered(id, beforeCount){
     const r=R(); r.mk=r.mk||{};
     if(r.mk[id]){ Rewards.practice(id, "Reviewed a verse you know"); return; }
     r.mk[id]=1; seenToday.add(todayISO()+id);
-    earn(10, "New verse mastered!");
+    earn(10, "New verse mastered!", null, "correct");
     const now=Object.keys(SM.getStore().known).length;
     if(levelIndex(now)>levelIndex(beforeCount)) levelUp(levelIndex(now));
   },
   refresh(){ refresh(); },
+  reading(){ reading(); },
 };
 
 /* ---------- header bar ---------- */
@@ -122,6 +153,7 @@ function bar(){
   const lv=pill("level", `Level ${s.level+1}, ${L.name}`);
   lv.append(el("span","ri",L.icon), el("b",null,L.name), el("span","rl",`Lv ${s.level+1}`));
   if(next){ const m2=el("span","rmeter"); const f2=el("i"); f2.style.width=(100*(s.known-L.at)/(next.at-L.at))+"%"; m2.append(f2); lv.append(m2); }
+  if(window.Sfx) box.append(Sfx.button());
   box.hidden=false;
 }
 
@@ -171,6 +203,15 @@ function panel(){
   gc.append(el("div","rsub","Daily goal"), gp);
   row.append(gc); p.append(row);
 
+  // Reading
+  const rc=el("div","rcard");
+  rc.append(el("h3",null,"📖 Reading"));
+  const rg=el("div","rreadstats");
+  [[s.read,"chapters read"],[s.readWeeks,"weeks finished"],[s.books,"books finished"]].forEach(([n,l])=>{ const x=el("div"); x.append(el("b","rstat",String(n)), el("span","rsub",l)); rg.append(x); });
+  rc.append(rg, el("p","note","Check off each chapter on the This week tab as your family reads it."));
+  const go=el("button","btn alt","Go to this week's reading"); go.addEventListener("click",()=>selectTab("verses")); rc.append(go);
+  p.append(rc);
+
   // Badges
   const have=earned(s);
   const bc=el("div","rcard"); bc.append(el("h3",null,`Badges · ${have.size} of ${BADGES.length}`));
@@ -188,7 +229,7 @@ function panel(){
   // How to earn
   const how=el("div","rcard"); how.append(el("h3",null,"How to earn XP"));
   const t=el("ul","rhow");
-  [["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
+  [["Read a chapter for the week","+5"],["Finish the whole week's reading","+20"],["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
    ["Finish a Match game or Word search","+15 (+5 harder)"],["Solve a Crossword","+15 (+5 harder)"],["Solve a Hangman puzzle","+10 (+5 perfect)"],["Which verse? round","+2 per right (+5 perfect)"],["Finish a Jeopardy board","+20"]]
    .forEach(([a,b])=>{ const li=el("li"); li.append(el("span",null,a), el("b",null,b)); t.append(li); });
   how.append(t); p.append(how);
@@ -212,12 +253,60 @@ function levelUp(i){
   card.append(el("div","eyebrow2","Level up!"), el("div","rbig",L.icon), el("h2",null,L.name), el("p","rquote",L.line), el("p","note",`Level ${i+1} of ${LEVELS.length}`));
   const nx=LEVELS[i+1]; if(nx) card.append(el("p","note",`Next: ${nx.icon} ${nx.name} at ${nx.at} verses`));
   const ok=el("button","btn sun","Keep going!"); card.append(ok);
+  sfx("levelup",{delay:.3});
   const close=()=>{ ov.remove(); document.removeEventListener("keydown",esc); };
   const esc=e=>{ if(e.key==="Escape") close(); };
   ok.addEventListener("click",close); ov.addEventListener("click",e=>{ if(e.target===ov) close(); }); document.addEventListener("keydown",esc);
   ov.append(conf,card); document.body.append(ov); ok.focus();
 }
 
-function refresh(){ bar(); panel(); }
+/* ---------- this week's reading (on the This week tab) ---------- */
+function chapterName(ref){
+  const [bk,c,v1,v2]=ref, b=(typeof STUDY!=="undefined" && STUDY && STUDY.books[bk]);
+  const name=b ? (b.w==="dc"?"D&C":b.n) : bk.split(".").pop().replace(/^\w/,x=>x.toUpperCase());
+  return `${name} ${c}${v1?`:${v1}–${v2}`:""}`;
+}
+function chapterLink(ref){
+  if(typeof STUDY==="undefined" || !STUDY) return null;
+  const p=STUDY.providers.find(x=>x.id==="gl"), [bk,c,v1]=ref; if(!p || !STUDY.books[bk]) return null;
+  return fillTpl(v1&&p.verse?p.verse:p.chapter, bk, c, v1||null);
+}
+function reading(){
+  const box=$("#readBox"); if(!box) return;
+  if(typeof YEAR==="undefined" || !YEAR){ box.hidden=true; return; }
+  const wk=SCHED.find(x=>x.n===L), refs=(wk&&wk.refs)||[];
+  box.replaceChildren(); box.hidden=!refs.length; if(!refs.length) return;
+  const r=R(), keys=refs.map(x=>readKey(YEAR.id,x)), done=keys.filter(k=>r.rd[k]).length, all=done===refs.length;
+  const head=el("div","readhead");
+  const ht=el("div"); ht.append(el("h3",null,"📖 This week's reading"), el("p","note",`${wk.block} · check off each chapter when you read it. +5 XP a chapter, +20 when the week is done.`));
+  const cnt=el("div","readcount"); cnt.append(el("b",null,`${done}/${refs.length}`), el("span",null,"read"));
+  head.append(ht,cnt); box.append(head);
+  const m=el("div","rmeter big"); const f=el("i"); f.style.width=(100*done/refs.length)+"%"; m.append(f); box.append(m);
+  if(all) box.append(el("p","readdone","🎉 You finished this week's reading!"));
+  const list=el("ul","readlist");
+  refs.forEach((ref,i)=>{
+    const k=keys[i], on=!!r.rd[k], li=el("li",on?"on":null);
+    const b=el("button","readchk"); b.setAttribute("aria-pressed",String(on)); b.setAttribute("aria-label",`${chapterName(ref)}, ${on?"read":"not read yet"}`);
+    b.append(el("span","box",on?"✓":""), el("span","nm",chapterName(ref)));
+    b.addEventListener("click",()=>toggleRead(k, refs, keys));
+    li.append(b);
+    const u=chapterLink(ref); if(u){ const a=el("a","readgo","Read"); a.href=u; a.target="_blank"; a.rel="noopener"; a.setAttribute("aria-label",`Read ${chapterName(ref)} in Gospel Library`); li.append(a); }
+    list.append(li);
+  });
+  box.append(list);
+}
+function toggleRead(k, refs, keys){
+  const r=R();
+  if(r.rd[k]){ r.rd[k]=0; save(); sfx("uncheck"); refresh(); return; }
+  const paid=k in r.rd, wkKey=`${YEAR.id}|${L}`, today=todayISO();
+  const all=keys.every(x=>x===k || r.rd[x]), bonus=all && !r.rw[wkKey];
+  const mark=()=>{ r.rd[k]=today; if(bonus) r.rw[wkKey]=today; };
+  const xp=(paid?0:5)+(bonus?20:0);
+  if(xp) earn(xp, bonus?"You finished this week's reading!":"Chapter read", null, bonus?"win":"check", mark);
+  else { mark(); save(); sfx("check"); }
+  reading();
+}
+
+function refresh(){ bar(); panel(); reading(); }
 refresh();
 })();
