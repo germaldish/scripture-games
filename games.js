@@ -101,7 +101,10 @@ const CATS=[
 const VALUES=[100,200,300,400,500];
 const jpPrefs=(()=>{ try{ return Object.assign({time:30,sound:true,minus:true}, JSON.parse(localStorage.getItem("sm-jp")||"{}")); }catch(e){ return {time:30,sound:true,minus:true}; } })();
 const saveJp=()=>{ try{ localStorage.setItem("sm-jp",JSON.stringify(jpPrefs)); }catch(e){} };
-const jp={ board:[], teams:[{name:"Team 1",score:0},{name:"Team 2",score:0}], open:null, reveal:false, left:0, timer:null, timeUp:false, left_page:false, missed:new Set() };
+/* phase while a clue is open: "hands" (waiting for a hand), "answer" (a team is answering), "done" (answer shown).
+   control = the team that picks the next square. result = what happened on the last clue. */
+const jp={ board:[], teams:[{name:"Team 1",score:0},{name:"Team 2",score:0}], open:null, reveal:false, left:0, timer:null, timeUp:false, left_page:false, missed:new Set(),
+  phase:"hands", answering:-1, control:0, started:false, rules:-1, result:null, log:[], peek:false };
 try{ const t=JSON.parse(localStorage.getItem("sm-jp-teams")||"null"); if(Array.isArray(t)&&t.length) jp.teams=t.slice(0,4).map((n,i)=>({name:String(n||`Team ${i+1}`).slice(0,16),score:0})); }catch(e){}
 const saveTeams=()=>{ try{ localStorage.setItem("sm-jp-teams",JSON.stringify(jp.teams.map(t=>t.name))); }catch(e){} };
 
@@ -163,105 +166,219 @@ function newJeopardy(){
   });
   // one hidden Daily Double, worth twice as much
   if(jp.board.length && jp.board[0].length===5){ const col=jp.board[Math.floor(Math.random()*jp.board.length)]; col[2+Math.floor(Math.random()*3)].dd=true; }
-  jp.open=null; jp.reveal=false; jp.teams.forEach(t=>t.score=0); renderJeopardy();
+  jp.open=null; jp.reveal=false; jp.teams.forEach(t=>t.score=0); jp.started=false; jp.rules=-1; jp.log=[]; jp.result=null; jp.control=0; renderJeopardy();
 }
 /* While a clue is open, the other tabs (where the verses are) are locked, and leaving the page forfeits the clue. */
 function lockTabs(on){ document.body.classList.toggle("jp-lock",on); }
 function stopClock(){ if(jp.timer){ clearInterval(jp.timer); jp.timer=null; } Snd.stop(); }
-function startClock(){
+function startClock(resume){
   stopClock(); jp.timeUp=false;
   if(!jpPrefs.time){ jp.left=0; return; }
-  jp.left=jpPrefs.time; Snd.start();
+  jp.left = resume ? Math.max(jp.left,8) : jpPrefs.time; Snd.start();
   jp.timer=setInterval(()=>{
     jp.left--;
     if(jp.left<=5 && jp.left>0){ Snd.stop(); Snd.tick(false); }
-    if(jp.left<=0){ stopClock(); jp.timeUp=true; jp.reveal=true; Snd.buzz(); renderJeopardy(); return; }
+    if(jp.left<=0){ stopClock(); jp.timeUp=true; finishClue("none"); Snd.buzz(); return; }
     paintClock();
   },1000);
 }
 function paintClock(){
   const c=$("#jpClock"); if(!c) return;
   c.querySelector("b").textContent=String(Math.max(0,jp.left));
-  c.querySelector("i").style.width=(100*jp.left/jpPrefs.time)+"%";
+  c.querySelector("i").style.width=(100*Math.min(1,jp.left/jpPrefs.time))+"%";
   c.classList.toggle("hurry", jp.left<=5);
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden && jp.open && !jp.reveal && (!jp.open.dd || jp.open.ddSeen)){ jp.left_page=true; stopClock(); }
-  else if(!document.hidden && jp.left_page && jp.open){ jp.reveal=true; renderJeopardy(); }
+  if(document.hidden && jp.open && jp.phase!=="done" && (!jp.open.dd || jp.open.ddSeen)){ jp.left_page=true; stopClock(); }
+  else if(!document.hidden && jp.left_page && jp.open && jp.phase!=="done"){ finishClue("left"); }
 });
 function openClue(cell){
-  Snd.unlock(); jp.open=cell; jp.reveal=false; jp.left_page=false; jp.timeUp=false; jp.missed=new Set(); cell.used=true; lockTabs(true);
+  Snd.unlock(); jp.open=cell; jp.reveal=false; jp.left_page=false; jp.timeUp=false; jp.missed=new Set(); jp.peek=false; cell.used=true; lockTabs(true);
+  // on a Daily Double only the team in control answers, so there is no hand raising
+  jp.phase = cell.dd ? "answer" : "hands"; jp.answering = cell.dd ? jp.control : -1;
   renderJeopardy(); if(!cell.dd) startClock();
+}
+const clueVal=()=>jp.open ? (jp.open.dd?jp.open.value*2:jp.open.value) : 0;
+function addScore(i,delta){
+  jp.log.push({i,delta,control:jp.control}); jp.teams[i].score+=delta;
+  jp.flash={i,delta};
+}
+/* Host taps who raised a hand first: the clock pauses while they answer. */
+function handUp(i){ stopClock(); jp.phase="answer"; jp.answering=i; jp.peek=false; renderJeopardy(); }
+function judge(right){
+  const i=jp.answering, val=clueVal();
+  if(right){ addScore(i,val); jp.control=i; Snd.yes(); finishClue("right",i); return; }
+  if(jpPrefs.minus) addScore(i,-val);
+  jp.missed.add(i); Snd.no();
+  const others=jp.teams.map((t,k)=>k).filter(k=>!jp.missed.has(k));
+  if(jp.open.dd || !others.length){ finishClue("wrong",i); return; }
+  jp.phase="hands"; jp.answering=-1; jp.lastWrong=i; renderJeopardy(); startClock(true);
+}
+function finishClue(kind,i){
+  stopClock(); jp.phase="done"; jp.reveal=true; jp.result={kind,i}; renderJeopardy();
 }
 function renderTeams(){
   const box=$("#jpTeams"); box.replaceChildren();
   jp.teams.forEach((t,i)=>{
-    const c=el("label","team");
+    const c=el("label","team"+(jp.started&&jp.control===i?" ctrl":""));
     c.append(el("span","tpen","✎"));
     const inp=el("input"); inp.value=t.name; inp.placeholder=`Team ${i+1}`; inp.setAttribute("aria-label",`Team ${i+1} name (tap to rename)`); inp.maxLength=16;
     inp.addEventListener("input",()=>{ t.name=inp.value.trim()||`Team ${i+1}`; saveTeams(); });
     inp.addEventListener("focus",()=>inp.select());
-    c.append(inp, el("div","tscore",String(t.score)));
+    const sc=el("div","tscore",String(t.score));
+    if(jp.flash && jp.flash.i===i){ const f=el("span","tflash"+(jp.flash.delta<0?" neg":""),(jp.flash.delta>0?"+":"−")+Math.abs(jp.flash.delta)); sc.append(f); }
+    c.append(inp, sc);
+    if(jp.started){
+      const pk=el("button","tpick",jp.control===i?"🎯 Picks next":"Give turn");
+      pk.type="button"; pk.setAttribute("aria-pressed",jp.control===i);
+      pk.title="Change which team picks the next square";
+      pk.addEventListener("click",e=>{ e.preventDefault(); jp.control=i; renderJeopardy(); });
+      c.append(pk);
+    }
     box.append(c);
   });
+  jp.flash=null;
   $("#jpAddTeam").disabled=jp.teams.length>=4; $("#jpDropTeam").disabled=jp.teams.length<=1;
   const tm=$("#jpTime"); if(tm) tm.value=String(jpPrefs.time);
   const sd=$("#jpSound"); if(sd){ sd.textContent=jpPrefs.sound?"🔊 Sound on":"🔇 Sound off"; sd.setAttribute("aria-pressed",jpPrefs.sound); }
   const mn=$("#jpMinus"); if(mn) mn.checked=jpPrefs.minus;
+  const un=$("#jpUndo"); if(un) un.disabled=!jp.log.length || !!jp.open;
+}
+
+/* ---- The rules walkthrough: animated cards shown after teams are set up ---- */
+function rulesSteps(){
+  const solo=jp.teams.length===1, m=jpPrefs.minus;
+  return [
+    { icon:"🎤", title:"You are the host", body:[
+      "Read each clue out loud.",
+      "You decide if an answer is right, then tap the buttons on the screen. The game keeps score."] },
+    { icon:"🎯", title:"Who picks the square?", body: solo ? ["Your team picks every square."] : [
+      `${jp.teams[0].name} picks first. You can change that on the last card.`,
+      "After that, the team that answers a clue right picks the next square.",
+      "If nobody gets it right, the same team picks again."] },
+    { icon:"✋", title:"Who answers?", body:[
+      "No buzzers needed: after you read the clue, players raise a hand.",
+      "Call on the first hand up, and tap that team's name. The clock pauses while they answer.",
+      solo?"Only one answer per clue.":"Each team gets one try per clue. If a team misses, the other teams can raise hands and steal it."] },
+    { icon:"⚖️", title:"When do points change?", table:[
+      ["✅","Right answer",`Team gets the points and picks next`,"good"],
+      ["❌","Wrong answer", m?"Team LOSES the points":"No points lost (minus points are off)", m?"bad":"zero"],
+      ["⏰","Time runs out, nobody tries, or you tap “Nobody”","No change for anyone","zero"]],
+      body:[m?"Only a team that raises a hand and answers wrong loses points. Staying quiet is always safe.":"Wrong answers don't cost anything right now. Turn on “Wrong answers lose points” to make it harder."] },
+    { icon:"🎁", title:"Daily Double", body:[
+      "One square hides a Daily Double worth twice as much.",
+      "Only the team that picked it answers. No hand raising and no stealing.",
+      m?"Right doubles your points. Wrong loses double.":"Right gets double points. Wrong costs nothing."] },
+    { icon:"🚀", title:"Who goes first?", first:true, body:["Tap the team that picks the first square."] }
+  ];
+}
+function renderRules(){
+  const box=$("#jpRules"); if(!box) return;
+  if(jp.rules<0){ box.hidden=true; box.replaceChildren(); return; }
+  const steps=rulesSteps(), k=Math.min(jp.rules,steps.length-1), st=steps[k];
+  box.hidden=false; box.replaceChildren();
+  const card=el("div","jprcard"); card.setAttribute("role","dialog"); card.setAttribute("aria-label","How to play");
+  const dots=el("div","jprdots"); steps.forEach((_,i)=>dots.append(el("i",i===k?"on":i<k?"done":null))); card.append(dots);
+  card.append(el("div","jpricon",st.icon), el("h3","jprtitle",st.title));
+  (st.body||[]).forEach((t,i)=>{ const p=el("p","jprline",t); p.style.animationDelay=(.25+i*.35)+"s"; card.append(p); });
+  if(st.table){ const tb=el("div","jprtable"); st.table.forEach((r,i)=>{ const row=el("div","jprrow "+r[3]); row.style.animationDelay=(.2+i*.4)+"s"; row.append(el("span","jprem",r[0]), el("b",null,r[1]), el("span",null,r[2])); tb.append(row); }); card.append(tb); }
+  const nav=el("div","row jprnav");
+  if(k>0){ const bk=el("button","btn alt","Back"); bk.addEventListener("click",()=>{ jp.rules--; renderRules(); }); nav.append(bk); }
+  if(st.first){
+    const tw=el("div","jprteams");
+    jp.teams.forEach((t,i)=>{ const b=el("button","btn",t.name); b.addEventListener("click",()=>startGame(i)); tw.append(b); });
+    if(jp.teams.length>1){ const r=el("button","btn sun","🎲 Pick for us"); r.addEventListener("click",()=>startGame(Math.floor(Math.random()*jp.teams.length),true)); tw.append(r); }
+    card.append(tw);
+  } else {
+    const nx=el("button","btn sun","Next"); nx.addEventListener("click",()=>{ jp.rules++; renderRules(); }); nav.append(nx);
+    if(!jp.started){ const sk=el("button","btn alt","Skip to who goes first"); sk.addEventListener("click",()=>{ jp.rules=steps.length-1; renderRules(); }); nav.append(sk); }
+  }
+  if(jp.started){ const cl=el("button","btn alt","Close"); cl.addEventListener("click",()=>{ jp.rules=-1; renderRules(); }); nav.append(cl); }
+  card.append(nav); box.append(card);
+  const f=card.querySelector(".jprnav .btn.sun, .jprteams .btn"); if(f) f.focus({preventScroll:true});
+}
+function startGame(i,random){
+  jp.started=true; jp.control=i; jp.rules=-1; jp.startMsg = random ? `🎲 ${jp.teams[i].name} goes first!` : null; renderJeopardy();
+}
+
+function hostSteps(active){
+  const steps=["Read the clue out loud","First hand up answers","Tap right or wrong"];
+  const ol=el("ol","jpsteps"); steps.forEach((t,i)=>ol.append(el("li",i===active?"on":i<active?"done":null,t))); return ol;
 }
 function renderJeopardy(){
-  renderTeams();
-  const b=$("#jpBoard"), clue=$("#jpClue");
-  if(!jp.board.length || !jp.board[0].length || !jp.board[0][0].p){ b.replaceChildren(el("p","note","No verses yet. Pick another week or add a verse.")); clue.hidden=true; return; }
+  renderTeams(); renderRules();
+  const b=$("#jpBoard"), clue=$("#jpClue"), turn=$("#jpTurn");
+  if(!jp.board.length || !jp.board[0].length || !jp.board[0][0].p){ b.replaceChildren(el("p","note","No verses yet. Pick another week or add a verse.")); clue.hidden=true; turn.hidden=true; return; }
   if(jp.open){
-    b.hidden=true; clue.hidden=false; clue.replaceChildren();
-    const o=jp.open, val=o.dd?o.value*2:o.value;
+    b.hidden=true; turn.hidden=true; clue.hidden=false; clue.replaceChildren();
+    const o=jp.open, val=clueVal(), m=jpPrefs.minus;
     if(o.dd && !o.ddSeen){
-      clue.append(el("div","jpdd","Daily Double!"), el("p","note",`This clue is worth ${val} points. Ready?`));
+      clue.append(el("div","jpdd","Daily Double!"), el("p","note",`Only ${jp.teams[jp.control].name} answers this one. It's worth ${val} points.${m?` A wrong answer loses ${val}.`:""}`));
       const go=el("button","btn sun","Show the clue"); go.addEventListener("click",()=>{ o.ddSeen=true; renderJeopardy(); startClock(); }); clue.append(go); return;
     }
     clue.append(el("div","jpcat",`${o.cat.name} · ${val}${o.dd?" · Daily Double":""}`), el("p","jpq",o.q));
-    if(jpPrefs.time && !jp.reveal){
-      const ck=el("div","jpclock"); ck.id="jpClock"; ck.append(el("b",null,String(jp.left))); const bar=el("span","jpbar"); bar.append(el("i")); ck.append(bar); clue.append(ck); paintClock();
+    if(jpPrefs.time && jp.phase!=="done"){
+      const ck=el("div","jpclock"+(jp.phase==="answer"&&!o.dd?" paused":"")); ck.id="jpClock"; ck.append(el("b",null,String(jp.left))); const bar=el("span","jpbar"); bar.append(el("i")); ck.append(bar);
+      if(jp.phase==="answer" && !o.dd) ck.append(el("span","jppause","⏸ paused"));
+      clue.append(ck); paintClock();
     }
-    if(!jp.reveal){
-      const s=el("button","btn sun",jpPrefs.time?"Stop the clock and show the answer":"Show answer");
-      s.addEventListener("click",()=>{ stopClock(); jp.reveal=true; renderJeopardy(); }); clue.append(s);
-    } else {
-      if(jp.left_page) clue.append(el("p","jpwarn","Someone left the game while the clue was up, so nobody gets points for this one."));
-      else if(jp.timeUp) clue.append(el("p","jpwarn","⏰ Time's up! Nobody gets points for this one."));
-      clue.append(el("p","jpa",o.a));
-      const row=el("div","row");
-      if(!jp.left_page && !jp.timeUp){
-        clue.append(el("p","note", jpPrefs.minus ? "Who got it right? Tap ✗ for a team that guessed wrong (they lose the points)." : "Who got it?"));
-        jp.teams.forEach((t,i)=>{
-          const g=el("span","jpscore");
-          const x=el("button","btn",`✓ ${t.name} +${val}`); x.disabled=jp.missed.has(i);
-          x.addEventListener("click",()=>{ t.score+=val; Snd.yes(); closeClue(); }); g.append(x);
-          if(jpPrefs.minus){ const n=el("button","btn alt",`✗ −${val}`); n.setAttribute("aria-label",`${t.name} got it wrong, minus ${val}`); n.disabled=jp.missed.has(i);
-            n.addEventListener("click",()=>{ t.score-=val; jp.missed.add(i); Snd.no(); renderJeopardy(); }); g.append(n); }
-          row.append(g);
-        });
-      }
-      const n=el("button","btn alt",jp.left_page||jp.timeUp?"Back to the board":"Nobody"); n.addEventListener("click",closeClue); row.append(n);
+    if(jp.phase==="hands"){
+      clue.append(hostSteps(jp.missed.size?1:0));
+      if(jp.missed.size && jp.lastWrong!=null) clue.append(el("p","jpmsg bad",`✗ ${jp.teams[jp.lastWrong].name} missed it${m?` and lost ${val}`:""}. Other teams: hands up to steal!`));
+      clue.append(el("p","jpprompt","✋ Who raised a hand first?"));
+      const row=el("div","row jphands");
+      jp.teams.forEach((t,i)=>{ if(jp.missed.has(i)) return; const x=el("button","btn",`✋ ${t.name}`); x.addEventListener("click",()=>handUp(i)); row.append(x); });
       clue.append(row);
+      const nb=el("button","btn alt","Nobody knows it · no points change"); nb.addEventListener("click",()=>finishClue("none")); clue.append(nb);
+      clue.append(el("p","jplegend",(m?"Wrong answer = lose points. ":"Wrong answers cost nothing. ")+"Not answering or running out of time = no change."));
+    } else if(jp.phase==="answer"){
+      const t=jp.teams[jp.answering];
+      clue.append(hostSteps(2));
+      clue.append(el("p","jpprompt",`🗣️ ${t.name}, what's your answer?`));
+      const row=el("div","row jpjudge");
+      const ok=el("button","btn good",`✓ Right  +${val}`); ok.addEventListener("click",()=>judge(true));
+      const no=el("button","btn bad",m?`✗ Wrong  −${val}`:"✗ Wrong  (no points lost)"); no.addEventListener("click",()=>judge(false));
+      row.append(ok,no); clue.append(row);
+      const pk=el("button","btn alt sm",jp.peek?"Hide answer":"👁 Host: peek at the answer"); pk.addEventListener("click",()=>{ jp.peek=!jp.peek; renderJeopardy(); }); clue.append(pk);
+      if(jp.peek) clue.append(el("p","jpa peek",o.a));
+      if(!o.dd){ const back=el("button","btn alt sm","Oops, wrong team"); back.addEventListener("click",()=>{ jp.phase="hands"; jp.answering=-1; renderJeopardy(); startClock(true); }); clue.append(back); }
+    } else {
+      const r=jp.result||{kind:"none"}, ctl=jp.teams[jp.control].name;
+      if(r.kind==="right") clue.append(el("p","jpmsg good",`✓ ${jp.teams[r.i].name} got it! +${val}`));
+      else if(r.kind==="wrong") clue.append(el("p","jpmsg bad",jp.missed.size>1?`✗ No team got it${m?", and each team that tried lost "+val:""}.`:`✗ ${jp.teams[r.i].name} missed it${m?` and lost ${val}`:""}.`));
+      else if(r.kind==="left") clue.append(el("p","jpwarn","Someone left the game while the clue was up, so nobody gets points for this one."));
+      else clue.append(el("p","jpmsg zero",(jp.timeUp?"⏰ Time's up! ":"")+"No points change for anyone."));
+      clue.append(el("p","note","The answer:"), el("p","jpa",o.a));
+      clue.append(el("p","jpnext",`🎯 ${ctl} picks the next square${r.kind==="right"?"":" again"}.`));
+      const n=el("button","btn sun","Back to the board"); n.addEventListener("click",closeClue); clue.append(n);
     }
     return;
   }
   b.hidden=false; clue.hidden=true; b.replaceChildren();
+  const left=jp.board.flat().filter(c=>!c.used).length;
+  turn.hidden=false; turn.replaceChildren();
+  if(!jp.started){
+    turn.className="jpturn start";
+    turn.append(el("p",null,"Name your teams above, then tap Start. A quick guide will show you how to play."));
+    const go=el("button","btn sun","▶ Start the game"); go.addEventListener("click",()=>{ Snd.unlock(); jp.rules=0; renderRules(); }); turn.append(go);
+  } else if(left){
+    turn.className="jpturn";
+    if(jp.startMsg){ turn.append(el("p","jpstart",jp.startMsg)); jp.startMsg=null; }
+    turn.append(el("p","jpwho",`🎯 ${jp.teams[jp.control].name}, pick a square!`));
+  } else turn.hidden=true;
   CATS.forEach(c=>b.append(el("div","jphead",c.name)));
   for(let r=0;r<5;r++) jp.board.forEach(col=>{
     const cell=col[r]; const x=el("button","jpcell"+(cell.used?" used":""), cell.used?"":String(cell.value));
-    x.disabled=cell.used; x.setAttribute("aria-label",`${cell.cat.name} for ${cell.value}`);
+    x.disabled=cell.used || !jp.started; x.setAttribute("aria-label",`${cell.cat.name} for ${cell.value}`);
     x.addEventListener("click",()=>openClue(cell));
     b.append(x);
   });
-  const left=jp.board.flat().filter(c=>!c.used).length;
   const best=Math.max(...jp.teams.map(t=>t.score));
   $("#jpStatus").textContent = left ? `${left} clue${left===1?"":"s"} left` : (best>0 ? `Game over! ${jp.teams.filter(t=>t.score===best).map(t=>t.name).join(" and ")} win${jp.teams.filter(t=>t.score===best).length>1?"":"s"}!` : "Game over!");
 }
-function closeClue(){ stopClock(); lockTabs(false); jp.open=null; jp.reveal=false; jp.left_page=false; jp.timeUp=false; renderJeopardy();
+function closeClue(){ stopClock(); lockTabs(false); jp.open=null; jp.reveal=false; jp.left_page=false; jp.timeUp=false; jp.lastWrong=null; jp.phase="hands"; renderJeopardy();
   if(jp.board.flat().every(c=>c.used) && window.Rewards) Rewards.win("jeopardy",20,"Jeopardy board finished!"); }
+function undoScore(){ const e=jp.log.pop(); if(!e) return; jp.teams[e.i].score-=e.delta; jp.control=e.control; renderJeopardy(); }
 
 /* ================= Which verse? quiz ================= */
 const qz={ q:null, n:0, right:0, streak:0, answered:false, ROUND:10 };
@@ -311,16 +428,35 @@ document.addEventListener("keydown",e=>{
 });
 $("#jpNew").addEventListener("click",newJeopardy);
 $("#jpAddTeam").addEventListener("click",()=>{ if(jp.teams.length<4){ jp.teams.push({name:`Team ${jp.teams.length+1}`,score:0}); saveTeams(); renderJeopardy(); } });
-$("#jpDropTeam").addEventListener("click",()=>{ if(jp.teams.length>1){ jp.teams.pop(); saveTeams(); renderJeopardy(); } });
+$("#jpDropTeam").addEventListener("click",()=>{ if(jp.teams.length>1){ jp.teams.pop(); if(jp.control>=jp.teams.length) jp.control=0; jp.log=jp.log.filter(e=>e.i<jp.teams.length); saveTeams(); renderJeopardy(); } });
 $("#jpTime").addEventListener("change",e=>{ jpPrefs.time=+e.target.value; saveJp(); });
 $("#jpSound").addEventListener("click",()=>{ jpPrefs.sound=!jpPrefs.sound; saveJp(); if(!jpPrefs.sound) Snd.stop(); else if(jp.timer) Snd.start(); renderTeams(); });
-$("#jpMinus").addEventListener("change",e=>{ jpPrefs.minus=e.target.checked; saveJp(); });
+$("#jpMinus").addEventListener("change",e=>{ jpPrefs.minus=e.target.checked; saveJp(); renderJeopardy(); });
+$("#jpUndo").addEventListener("click",undoScore);
+$("#jpHow").addEventListener("click",()=>{ jp.rules=0; renderRules(); });
 $("#quizNew").addEventListener("click",newQuizRound);
 
 
 /* ================= Crossword =================
-   Built from one verse. Answers are words from it; the clue is the verse itself, shown with numbered blanks. */
-const xw={ v:0, level:"easy", words:[], W:0, H:0, cells:{}, dir:"a", active:null, solved:false, revealed:false };
+   Built from one verse. Answers are words from it. Each clue is a meaning hint (xclues.js) and, on Easier,
+   a short fill-in-the-blank from the verse. The whole verse stays hidden unless you ask for it. */
+const xw={ v:0, level:"easy", words:[], W:0, H:0, cells:{}, dir:"a", active:null, solved:false, revealed:false, showVerse:false };
+// little joining words make poor crossword answers, so they are left out
+const XSKIP=new Set("BEFORE HAST MAYEST MUST SHOULD SOME SUCH THAN THEN THEREBY THEREIN THEREOF THUS WAST WHATEVER WHATSOEVER WHEREBY WHEREIN WHEREON WHETHER WHOM WHOSE WHOSO WHOSOEVER WOULD COULD HIMSELF MYSELF THYSELF THEMSELVES YOURSELF YOURSELVES".split(" "));
+/* A fill-in-the-blank from the verse: a few words on each side of the answer. */
+function xSnippet(text,word,labels){
+  const toks=text.split(/\s+/), up=t=>t.toUpperCase().replace(/[^A-Z]/g,"");
+  const k=toks.findIndex(t=>up(t)===word); if(k<0) return "";
+  const s=Math.max(0,k-4), e=Math.min(toks.length,k+5);
+  // other answers in the snippet show as their clue number, so one clue never gives away another
+  const shown=toks.slice(s,e).map(t=>up(t)===word ? t.replace(/[A-Za-z]+/,"____") : labels&&labels[up(t)] ? t.replace(/[A-Za-z]+/,"("+labels[up(t)]+")") : t).join(" ");
+  return `“${s>0?"… ":""}${shown}${e<toks.length?" …":""}”`;
+}
+function xClue(w,text,labels){
+  const mean=(window.XCLUES||{})[w], snip=xSnippet(text,w,labels);
+  if(xw.level==="hard") return { mean: mean||"", snip: mean?"":snip };
+  return { mean: mean||"", snip };
+}
 try{ xw.level=localStorage.getItem("sm-x-level")||"easy"; }catch(e){}
 const XMAX=13;
 function xLayout(words){
@@ -365,9 +501,9 @@ function xLayout(words){
 }
 function newCross(){
   const item=deck.all[Math.min(xw.v,deck.all.length-1)];
-  xw.cells={}; xw.active=null; xw.solved=false; xw.revealed=false; xw.dir="a"; xw.words=[];
+  xw.cells={}; xw.active=null; xw.solved=false; xw.revealed=false; xw.dir="a"; xw.words=[]; xw.showVerse=false;
   if(item){
-    const all=[...new Set(item.text.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w.length>=3 && w.length<=XMAX && !STOP.has(w)))];
+    const all=[...new Set(item.text.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w.length>=3 && w.length<=XMAX && !STOP.has(w) && !XSKIP.has(w)))];
     let pick=all.filter(w=>w.length>=4); if(pick.length<5) pick=all;
     pick=shuffle(pick).slice(0,10);
     if(pick.length){
@@ -375,6 +511,8 @@ function newCross(){
       // number the starts in reading order
       const starts=[...new Set(L.words.map(w=>w.r*100+w.c))].sort((a,b)=>a-b);
       xw.words=L.words.map(w=>({...w, n:starts.indexOf(w.r*100+w.c)+1})).sort((a,b)=>a.n-b.n||(a.d<b.d?-1:1));
+      const labels={}; xw.words.forEach(w=>{ labels[w.w]=w.n+(w.d==="a"?" across":" down"); });
+      xw.words.forEach(w=>{ w.clue=xClue(w.w,item.text,labels); });
       xw.words.forEach(w=>{ for(let k=0;k<w.w.length;k++){ const r=w.d==="a"?w.r:w.r+k, c=w.d==="a"?w.c+k:w.c, key=r+","+c;
         const cell=xw.cells[key]||(xw.cells[key]={r,c,ch:w.w[k],val:"",given:false,words:[]}); cell.words.push(w);
         if(k===0){ cell.n=w.n; if(xw.level==="easy"){ cell.given=true; cell.val=w.w[0]; } } } });
@@ -389,10 +527,10 @@ function xDone(w){ return [...w.w].every((ch,k)=>{ const cell=xw.cells[xKey(w.d=
 function xPaint(){
   const cur=xw.active?xWordAt(xw.active,xw.dir):null, on=new Set();
   if(cur) for(let k=0;k<cur.w.length;k++) on.add(xKey(cur.d==="a"?cur.r:cur.r+k, cur.d==="a"?cur.c+k:cur.c));
-  document.querySelectorAll("#xGrid .xcell").forEach(d=>d.classList.toggle("hl",on.has(d.dataset.k)));
+  document.querySelectorAll("#xGrid .xcell").forEach(d=>d.classList.toggle("xon",on.has(d.dataset.k)));
   document.querySelectorAll("#xVerse .xb").forEach(s=>s.classList.toggle("now",!!cur && s.dataset.w===cur.w));
   xw.words.forEach(w=>{ document.querySelectorAll(`#xVerse .xb[data-w="${w.w}"]`).forEach(s=>{ const d=xDone(w); s.classList.toggle("ok",d); s.querySelector(".xt").textContent = d ? w.w.toLowerCase() : "_".repeat(w.w.length); }); });
-  document.querySelectorAll("#xBank span").forEach(s=>s.classList.toggle("got", xw.words.some(w=>w.w===s.textContent && xDone(w))));
+  document.querySelectorAll("#xClues li").forEach(li=>{ const w=xw.words[+li.dataset.i]; li.classList.toggle("now",w===cur); li.classList.toggle("ok",xDone(w)); });
   const left=xw.words.filter(w=>!xDone(w)).length, filled=xw.words.length-left;
   if(left && !xw.revealed && filled>(xw.heard||0)) sfx("correct",{step:filled});
   xw.heard=filled;
@@ -411,12 +549,27 @@ function xMove(cell,step){
 function renderCross(){
   picker("#crossPick",()=>xw.v,i=>{ xw.v=i; newCross(); });
   document.querySelectorAll("#crossLevel .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===xw.level));
-  $("#crossHow").textContent = xw.level==="easy" ? "First letters are filled in, with a word bank to help." : "No first letters and no word bank.";
-  const g=$("#xGrid"), vb=$("#xVerse"), bank=$("#xBank");
-  g.replaceChildren(); vb.replaceChildren(); bank.replaceChildren();
+  $("#crossHow").textContent = xw.level==="easy" ? "Clues give a meaning and a fill-in-the-blank from the verse. First letters are filled in." : "Clues give only a meaning. No first letters.";
+  const g=$("#xGrid"), vb=$("#xVerse"), cl=$("#xClues");
+  g.replaceChildren(); vb.replaceChildren(); cl.replaceChildren();
   const item=deck.all[Math.min(xw.v,deck.all.length-1)];
-  if(!item || !xw.words.length){ g.append(el("p","note","No verse to make a crossword from. Pick another week or add a verse.")); $("#xNote").textContent=""; return; }
-  // the verse with numbered blanks
+  if(!item || !xw.words.length){ g.append(el("p","note","No verse to make a crossword from. Pick another week or add a verse.")); $("#xNote").textContent=""; vb.hidden=true; $("#xShowVerse").hidden=true; return; }
+  // the clue lists
+  const pickWord=w=>{ const c=xw.cells[xKey(w.r,w.c)]; xw.dir=w.d; xw.active=c; xFocus(c.given?(xw.cells[xKey(w.d==="a"?w.r:w.r+1,w.d==="a"?w.c+1:w.c)]||c):c); xPaint(); };
+  [["a","Across"],["d","Down"]].forEach(([d,name])=>{
+    const ws=xw.words.filter(w=>w.d===d); if(!ws.length) return;
+    const col=el("div","xcol"); col.append(el("h3",null,name)); const ol=el("ol");
+    ws.forEach(w=>{ const li=el("li"); li.dataset.i=xw.words.indexOf(w); li.tabIndex=0; li.setAttribute("role","button");
+      li.append(el("b","xnum",String(w.n)));
+      const tx=el("span","xtx"); if(w.clue.mean) tx.append(el("span","xmean",w.clue.mean)); if(w.clue.snip) tx.append(el("span","xsnip scripture",w.clue.snip)); tx.append(el("span","xlen",` (${w.w.length})`));
+      li.append(tx);
+      li.addEventListener("click",()=>pickWord(w)); li.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pickWord(w); } });
+      ol.append(li); });
+    col.append(ol); cl.append(col);
+  });
+  // the whole verse with numbered blanks, hidden until asked for
+  const sv=$("#xShowVerse"); sv.hidden=false; sv.textContent = xw.showVerse ? "Hide the verse" : "Stuck? Show the verse";
+  vb.hidden=!xw.showVerse;
   vb.append(el("b","xref",item.ref+" "));
   const label={}; xw.words.forEach(w=>{ (label[w.w]=label[w.w]||[]).push(w.n+(w.d==="a"?"→":"↓")); });
   item.text.split(/(\s+)/).forEach(tok=>{
@@ -424,13 +577,11 @@ function renderCross(){
     if(m && label[up]){
       const s=el("span","xb"); s.dataset.w=up; s.tabIndex=0; s.setAttribute("role","button");
       s.append(el("sup",null,label[up].join(" ")), el("span","xt","_".repeat(up.length)));
-      const go=()=>{ const w=xw.words.find(x=>x.w===up); const c=xw.cells[xKey(w.r,w.c)]; xw.dir=w.d; xw.active=c; xFocus(c.given?(xw.cells[xKey(w.d==="a"?w.r:w.r+1,w.d==="a"?w.c+1:w.c)]||c):c); xPaint(); };
+      const go=()=>pickWord(xw.words.find(x=>x.w===up));
       s.addEventListener("click",go); s.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
       vb.append(m[1], s, m[3]);
     } else vb.append(tok);
   });
-  if(xw.level==="easy") shuffle([...new Set(xw.words.map(w=>w.w))]).forEach(w=>bank.append(el("span",null,w)));
-  bank.hidden = xw.level!=="easy";
   // the grid
   g.style.gridTemplateColumns=`repeat(${xw.W},minmax(0,1fr))`; g.style.maxWidth=Math.min(560, xw.W*44)+"px";
   for(let r=0;r<xw.H;r++) for(let c=0;c<xw.W;c++){
@@ -458,6 +609,7 @@ function renderCross(){
   xPaint();
 }
 $("#xNew").addEventListener("click",newCross);
+$("#xShowVerse").addEventListener("click",()=>{ xw.showVerse=!xw.showVerse; $("#xVerse").hidden=!xw.showVerse; $("#xShowVerse").textContent = xw.showVerse ? "Hide the verse" : "Stuck? Show the verse"; xPaint(); });
 $("#xCheck").addEventListener("click",()=>{
   let bad=0; Object.values(xw.cells).forEach(c=>{ const wrong=c.val && c.val!==c.ch; if(wrong) bad++; document.querySelector(`#xGrid .xcell[data-k="${xKey(c.r,c.c)}"]`)?.classList.toggle("bad",wrong); });
   if(xw.words.some(w=>!xDone(w))) $("#xNote").textContent = bad ? `${bad} letter${bad===1?" isn't":"s aren't"} right yet (shown in red).` : "Everything so far is right. Keep going!";
