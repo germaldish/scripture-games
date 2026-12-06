@@ -1,0 +1,72 @@
+/* Lesson mode: the Mastery / This week's lesson switch, Scripture hunt, Lesson quiz and the lesson card. */
+.modesw{display:inline-flex;margin-top:1rem;background:rgba(255,255,255,.14);border-radius:999px;padding:4px;gap:4px;max-width:100%}
+@media (max-width:420px){.modesw button{padding:.4rem .7rem;font-size:.84rem}}
+.modesw button{white-space:nowrap;border:0;border-radius:999px;padding:.45rem 1rem;font-weight:800;font-size:.95rem;background:transparent;color:var(--on-sea);transition:background .2s,color .2s,transform .15s}
+.modesw button[aria-checked="true"]{background:var(--sun);color:#3A2600;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.modesw button:active{transform:scale(.96)}
+.modelabel{display:block;font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.85;margin-top:1rem}
+.modelabel + .modesw{margin-top:.35rem}
+.tab.ltab{border-color:var(--sun)}
+.tab.ltab[aria-selected="true"]{background:var(--sun);border-color:var(--sun);color:#3A2600}
+
+.lbox{display:grid;gap:.9rem;position:relative}
+.lbox > .btn{justify-self:start}
+.lhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.ldots{display:flex;gap:.35rem;flex-wrap:wrap}
+.ldot{width:.95rem;height:.95rem;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
+.ldot.now{background:var(--sun);transform:scale(1.25)}
+.ldot.ok{background:var(--good)}
+.ldot.miss{background:var(--bad)}
+.lclock{font-family:var(--f-display);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.lclue{position:relative;display:flex;gap:1rem;align-items:flex-start;background:var(--surface);border:2px solid var(--sea);border-radius:18px;padding:1.1rem 1.2rem;animation:lin .35s ease-out}
+.lclue.got{border-color:var(--good);background:var(--good-soft)}
+.lmag{font-size:2.2rem;line-height:1;animation:lsearch 2.4s ease-in-out infinite;flex:none}
+.lclue.got .lmag{animation:none}
+.lclue-t{display:grid;gap:.35rem;min-width:0}
+.lclue-t p{margin:0}
+.lask{font-family:var(--f-display);font-weight:600;font-size:1.2rem;margin:0;line-height:1.3}
+.lphrase{font-size:1.2rem;font-style:italic}
+@keyframes lsearch{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,-3px) rotate(8deg)}50%{transform:translate(0,4px) rotate(0)}75%{transform:translate(-6px,-3px) rotate(-8deg)}}
+@keyframes lin{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+
+.lnums{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.9rem,1fr));gap:.4rem;max-height:340px;overflow-y:auto;padding:.2rem}
+.lnum{aspect-ratio:1;border:2px solid var(--sea);border-radius:12px;background:var(--surface);font-family:var(--f-display);font-weight:600;font-size:1.05rem;color:var(--sea);position:relative;transition:transform .12s}
+.lnum:hover{transform:translateY(-2px)}
+.lnum.lno,.chip.lno{opacity:.35;border-color:var(--bad);text-decoration:line-through}
+.lnum.lyes{background:var(--good);border-color:var(--good);color:#fff;transform:scale(1.2);z-index:2}
+.shake{animation:shake .35s}
+.lhint{margin:0;font-weight:800;color:var(--sea);min-height:1.4em}
+.lhint.pulse{animation:lpulse .4s}
+@keyframes lpulse{50%{transform:scale(1.05)}}
+
+.lverse{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem 1.2rem;display:grid;gap:.6rem;animation:lin .4s ease-out}
+.lverse mark{background:var(--sun-soft);color:inherit;border-radius:4px;padding:0 .1em;box-shadow:0 0 0 2px var(--sun-soft)}
+.lref{font-family:var(--f-display);font-weight:600;color:var(--sea)}
+
+.lq{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:1.1rem 1.2rem;display:grid;gap:.5rem;animation:lin .35s ease-out}
+.lq p{margin:0}
+.lqverse{font-size:1.08rem}
+.lwhy{border-radius:14px;padding:.9rem 1.1rem;display:grid;gap:.45rem;background:var(--sun-soft);animation:lin .35s ease-out}
+.lwhy.yes{background:var(--good-soft)}
+.lwhy p{margin:0}
+.lwhy b{font-family:var(--f-display);font-size:1.15rem}
+
+.lend{background:var(--surface);border:2px solid var(--sun);border-radius:18px;padding:1.4rem;text-align:center;display:grid;gap:.4rem;position:relative;animation:lin .4s ease-out}
+.lend p{margin:0}
+.lbig{font-size:3rem;line-height:1;animation:lbounce 1s ease-out}
+@keyframes lbounce{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.2) rotate(6deg);opacity:1}100%{transform:none}}
+.ltalk{background:var(--sea-soft);border-radius:14px;padding:.9rem 1.1rem;display:grid;gap:.35rem}
+.ltalk p{margin:0;font-weight:700}
+.ltalk ul{margin:0;padding-left:1.2rem;display:grid;gap:.3rem}
+.ltalk-h{font-family:var(--f-display);font-weight:600;color:var(--sea)}
+.lbigidea{margin:0;font-size:1.1rem;font-style:italic;border-left:4px solid var(--sun);padding-left:.8rem}
+.lnk.sm{padding:.3rem .65rem;font-size:.85rem}
+
+.lburst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5}
+.lburst i{position:absolute;width:8px;height:8px;border-radius:2px;animation:lfly .9s ease-out forwards}
+@keyframes lfly{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.4);opacity:0}}
+.lfloat{position:absolute;right:1rem;top:-.4rem;font-family:var(--f-display);font-weight:700;color:var(--good);font-size:1.3rem;pointer-events:none;animation:lup 1.2s ease-out forwards;z-index:6}
+.qopt{position:relative}
+@keyframes lup{from{opacity:0;transform:translateY(10px)}20%{opacity:1}to{opacity:0;transform:translateY(-34px)}}
+@media (prefers-reduced-motion: reduce){.lmag,.lburst,.lfloat{animation:none!important}.lburst{display:none}}

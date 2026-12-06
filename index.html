@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
 <link rel="stylesheet" href="games.css">
 <link rel="stylesheet" href="rewards.css">
+<link rel="stylesheet" href="lesson.css">
 <style>
 /* Layout: a sea-blue header band with the week's reading, a sticky row of game tabs, one game panel at a time in a centered 760px column. */
 :root{
@@ -158,6 +159,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
 .weekbar select{min-width:0;font:inherit;font-weight:700;border-radius:10px;border:0;padding:.35rem .6rem;max-width:100%;background:var(--surface);color:var(--ink)}
 .focusline{margin-top:.9rem;font-family:var(--f-display);font-size:1.15rem}
 .focusline b{color:var(--sun)}
+.focusline .bigline{font-family:var(--f-scripture);font-style:italic;font-size:1.05rem;display:block;max-width:60ch;opacity:.95}
 .group{display:grid;gap:.75rem}
 .group h3.gh{font-size:1.05rem;color:var(--muted);font-family:var(--f-body);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .group .empty{color:var(--muted);margin:0}
@@ -209,6 +211,8 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     <p id="heroBlock">Loading this week…</p>
     <div class="focusline" id="focusLine"></div>
     <div class="weekbar"><label for="yearSel">Year</label><select id="yearSel"></select><label for="weekSel">Week</label><select id="weekSel"></select></div>
+    <span class="modelabel" id="modeLabel">Games focus on</span>
+    <div class="modesw" id="modeSw" role="radiogroup" aria-labelledby="modeLabel"><button role="radio" data-mode="mastery">⭐ Mastery verses</button><button role="radio" data-mode="lesson">📖 This week's lesson</button></div>
   </div>
   <svg class="waves" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C150 6 300 6 450 24 S750 44 900 24 S1110 6 1200 20 V46 H0Z"/></svg>
 </header>
@@ -217,6 +221,8 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
   <div class="wrap" role="tablist">
     <button class="tab" role="tab" data-tab="verses">This week</button>
     <button class="tab" role="tab" data-tab="study">Study links</button>
+    <button class="tab ltab" role="tab" data-tab="hunt">🔎 Scripture hunt</button>
+    <button class="tab ltab" role="tab" data-tab="lquiz">❓ Lesson quiz</button>
     <button class="tab" role="tab" data-tab="cards">Flashcards</button>
     <button class="tab" role="tab" data-tab="vanish">Disappearing words</button>
     <button class="tab" role="tab" data-tab="build">Verse builder</button>
@@ -235,9 +241,10 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
   <div class="wrap">
     <section class="panel" id="panel-verses">
       <div class="card readbox" id="readBox" hidden></div>
-      <div class="group"><h3 class="gh">Learn this week</h3><div id="gFocus" class="group"></div></div>
-      <div class="group"><h3 class="gh">Keep reviewing</h3><p class="note" style="margin:0">Mastery verses from earlier this year. A few different ones come back each week.</p><div id="gReview" class="group"></div></div>
-      <div class="group"><h3 class="gh">Your own verses</h3><div id="gCustom" class="group"></div></div>
+      <div class="card" id="lessonCard" hidden></div>
+      <div class="group mgroup"><h3 class="gh">Learn this week</h3><div id="gFocus" class="group"></div></div>
+      <div class="group mgroup"><h3 class="gh">Keep reviewing</h3><p class="note" style="margin:0">Mastery verses from earlier this year. A few different ones come back each week.</p><div id="gReview" class="group"></div></div>
+      <div class="group mgroup"><h3 class="gh">Your own verses</h3><div id="gCustom" class="group"></div></div>
     </section>
 
     <section class="panel" id="panel-study" hidden>
@@ -265,6 +272,19 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
         <p class="sub">Hymns and Children's Songbook songs that fit this week's chapters. These are suggestions picked by scripture story and theme.</p>
         <ul class="songs" id="songList"></ul>
       </div>
+    </section>
+
+    <section class="panel" id="panel-hunt" hidden>
+      <div class="panel-head"><h2>🔎 Scripture hunt</h2><p>Grab your scriptures! Read the clue, find the verse in this week's chapters, then tap its number. Fewer tries earn more stars.</p></div>
+      <div class="row"><div class="seg2" id="huntLevel"><button class="chip" data-l="easy">Easier: I'll tell you the chapter</button><button class="chip" data-l="hard">Harder: find the chapter too</button></div></div>
+      <div class="lbox" id="huntBox" aria-live="polite"></div>
+      <div class="row"><button class="btn alt" id="huntNew">Start a new hunt</button></div>
+    </section>
+
+    <section class="panel" id="panel-lquiz" hidden>
+      <div class="panel-head"><h2>❓ Lesson quiz</h2><p>Questions about this week's chapters. After each answer, see the verse that teaches it and look it up together.</p></div>
+      <div class="lbox" id="lquizBox" aria-live="polite"></div>
+      <div class="row"><button class="btn alt" id="lquizNew">Start a new round</button></div>
     </section>
 
     <section class="panel" id="panel-cards" hidden>
@@ -301,7 +321,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-search" hidden>
-      <div class="panel-head"><h2>Word search</h2><p>Pick a verse. Every word in the puzzle comes from that verse. Tap the first letter of a word, then its last letter.</p></div>
+      <div class="panel-head"><h2>Word search</h2><p id="searchIntro">Pick a verse. Every word in the puzzle comes from that verse. Tap the first letter of a word, then its last letter.</p></div>
       <div class="picker" id="searchPick"></div>
       <div class="row"><div class="seg2" id="searchLevel"><button class="chip" data-l="easy">Easier</button><button class="chip" data-l="medium">Medium</button><button class="chip" data-l="hard">Harder</button></div><span class="note" id="searchHow"></span></div>
       <div class="words" id="wordList"></div>
@@ -448,6 +468,7 @@ function renderHeader(){
   $("#eyebrow").textContent = `Come, Follow Me · ${YEAR.title} · ${fmtDate(s.start)} – ${fmtDate(s.end)}`;
   $("#heroBlock").textContent = /^(Easter|Christmas|Introduc|The Restoration|The Family)/.test(s.block) ? `This week: ${s.block}` : `This week's reading: ${s.block}`;
   const fl = $("#focusLine"); fl.replaceChildren();
+  if (MODE==="lesson"){ const d=window.Lesson&&Lesson.data; if(d&&d.big) fl.append(el("span","bigline",d.big)); else if(d&&d.block!==s.block){ fl.append("Lesson games: "); fl.append(el("b",null,d.block)); } return; }
   if (deck.focus.length){
     fl.append("Verse to learn: ");
     deck.focus.forEach((p,i)=>{ if(i) fl.append(i===deck.focus.length-1?" and ":", "); fl.append(el("b",null,p.ref)); });
@@ -492,9 +513,31 @@ function renderVerses(){
 }
 
 /* ---------- tabs ---------- */
-const TABS = ["verses","study","cards","vanish","build","match","search","cross","hang","jeopardy","quiz","add","rewards"];
+const TABS = ["verses","study","hunt","lquiz","cards","vanish","build","match","search","cross","hang","jeopardy","quiz","add","rewards"];
+/* Games focus: the mastery verses, or this week's lesson chapters. Each mode shows its own game tabs. */
+const LESSON_TABS = ["hunt","lquiz"], MASTERY_TABS = ["cards","vanish","build","match","cross","hang","jeopardy","quiz","add"];
+let MODE = "mastery"; try{ if(localStorage.getItem("sm-mode")==="lesson") MODE="lesson"; }catch(e){}
+const inMode = t => MODE==="lesson" ? !MASTERY_TABS.includes(t) : !LESSON_TABS.includes(t);
+function applyMode(){
+  document.body.classList.toggle("mode-lesson", MODE==="lesson");
+  document.querySelectorAll("#modeSw button").forEach(b=>b.setAttribute("aria-checked", b.dataset.mode===MODE));
+  document.querySelectorAll(".tab").forEach(t=>{ t.hidden=!inMode(t.dataset.tab); });
+  document.querySelectorAll("#panel-verses .mgroup").forEach(g=>{ g.hidden = MODE==="lesson"; });
+  $("#searchIntro").textContent = MODE==="lesson" ? "Pick a chapter from this week's reading. The puzzle uses words that chapter uses most. Tap the first letter of a word, then its last letter." : "Pick a verse. Every word in the puzzle comes from that verse. Tap the first letter of a word, then its last letter.";
+  if(window.Lesson) Lesson.modeChanged();
+}
+function setMode(m){
+  if(m===MODE || document.body.classList.contains("jp-lock")) return;
+  MODE=m; try{ localStorage.setItem("sm-mode",m); }catch(e){}
+  applyMode(); sfx("whoosh");
+  if(DATA){ renderHeader(); ws.v=0; newSearch(); }
+  const cur=location.hash.slice(1)||"verses";
+  if(!inMode(cur)) selectTab(m==="lesson" ? "hunt" : "cards");
+}
+document.querySelectorAll("#modeSw button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+applyMode();
 function showTab(name){
-  if(!TABS.includes(name)) name="verses";
+  if(!TABS.includes(name) || !inMode(name)) name="verses";
   if(document.body.classList.contains("jp-lock") && name!=="jeopardy"){ try{history.replaceState(null,"","#jeopardy");}catch(e){} return; }
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.tab===name));
   TABS.forEach(t=>{ $("#panel-"+t).hidden = t!==name; });
@@ -506,9 +549,9 @@ document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>sele
 window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
 
 /* ---------- pickers ---------- */
-function picker(target, getIdx, onPick){
+function picker(target, getIdx, onPick, items){
   const box=$(target); box.replaceChildren();
-  deck.all.forEach((v,i)=>{
+  (items||deck.all).forEach((v,i)=>{
     const b=el("button","chip",v.ref); b.setAttribute("aria-pressed", i===getIdx());
     if(store.known[v.id]){ const d=el("span","dot"); d.title="Known"; b.append(d); }
     b.addEventListener("click",()=>onPick(i)); box.append(b);
@@ -658,8 +701,10 @@ const WS_LEVELS={
 };
 let wsLevel="medium"; try{ wsLevel=localStorage.getItem("sm-ws-level")||"medium"; if(!WS_LEVELS[wsLevel]) wsLevel="medium"; }catch(e){}
 const ws={ v:0, n:11, words:[], grid:[], found:new Set(), start:null, foundCells:new Set() };
+/* In lesson mode the puzzle comes from one of the week's chapters instead of a mastery verse. */
+const searchItems = () => (MODE==="lesson" && window.Lesson) ? Lesson.searchItems() : deck.all;
 function newSearch(){
-  const item=cur(ws.v), lv=WS_LEVELS[wsLevel], N=lv.n; ws.n=N;
+  const its=searchItems(), item=its[Math.min(ws.v, its.length-1)], lv=WS_LEVELS[wsLevel], N=lv.n; ws.n=N;
   let words=item ? verseWords(item.text, lv.max, N) : [];
   let done=false;
   for(let attempt=0;attempt<120 && !done;attempt++){
@@ -689,13 +734,13 @@ function newSearch(){
   ws.found.clear(); ws.foundCells.clear(); ws.start=null; renderSearch();
 }
 function renderSearch(){
-  picker("#searchPick",()=>ws.v,i=>{ ws.v=i; newSearch(); });
+  picker("#searchPick",()=>ws.v,i=>{ ws.v=i; newSearch(); }, searchItems());
   document.querySelectorAll("#searchLevel .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===wsLevel));
   $("#searchHow").textContent=WS_LEVELS[wsLevel].how;
   const wl=$("#wordList"); wl.replaceChildren();
   ws.words.forEach(w=>wl.append(el("span",ws.found.has(w)?"got":null,w)));
   const g=$("#wsGrid"), N=ws.n; g.replaceChildren(); g.style.gridTemplateColumns=`repeat(${N},minmax(0,1fr))`;
-  if(!ws.grid.length){ g.append(el("p","note","No verse to make a puzzle from. Pick another week or add a verse.")); $("#searchNote").textContent=""; return; }
+  if(!ws.grid.length){ g.append(el("p","note", MODE==="lesson" ? "No chapters to make a puzzle from this week. Pick another week." : "No verse to make a puzzle from. Pick another week or add a verse.")); $("#searchNote").textContent=""; return; }
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){
     const key=r+","+c;
     const b=el("button","cell"+(ws.foundCells.has(key)?" found":"")+(ws.start&&ws.start[0]===r&&ws.start[1]===c?" sel":""),ws.grid[r]?.[c]||"");
@@ -863,6 +908,7 @@ function rebuild(){
   cardIdx=0; vs.v=0; vs.hidden.clear(); vs.peek.clear(); bs.v=0;
   renderHeader(); renderVerses(); renderStudy(); if(window.Rewards) Rewards.reading(); renderCard(); renderVanish(); newBuild(); newMatch(); newSearch(); renderResults();
   if(window.gamesRebuild) gamesRebuild();
+  if(window.Lesson) Lesson.rebuild().then(()=>renderHeader());
 }
 showTab(location.hash.slice(1));
 (async()=>{
@@ -878,6 +924,7 @@ showTab(location.hash.slice(1));
 <script src="xclues.js"></script>
 <script src="games.js"></script>
 <script src="rewards.js"></script>
+<script src="lesson.js"></script>
 <script src="cloud-config.js"></script>
 <script type="module" src="cloud.js"></script>
 

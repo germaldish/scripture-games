@@ -85,11 +85,13 @@
 .readcount span{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .readbox .rmeter.big{margin:0}
 .readdone{margin:0;font-weight:800;color:var(--good)}
-.readlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:.45rem}
+.readlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:.45rem}
 .readlist li{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;min-width:0}
 .readlist li.on{border-color:var(--good);background:var(--good-soft)}
 .readchk{flex:1;display:flex;align-items:center;gap:.55rem;border:0;background:none;padding:.55rem .7rem;font-weight:800;color:var(--ink);text-align:left;min-width:0;cursor:pointer}
 .readchk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.readchk .rxp{margin-left:auto;flex:none;font-size:.74rem;font-weight:800;color:var(--sea);background:var(--sea-soft);border-radius:999px;padding:.05rem .45rem}
+.readchk .rxp.paid{opacity:.55}
 .readchk .box{flex:none;width:1.45rem;height:1.45rem;border-radius:7px;border:2px solid var(--sea);display:grid;place-items:center;font-size:.95rem;color:var(--surface);transition:transform .15s}
 .readlist li.on .box{background:var(--good);border-color:var(--good);animation:readpop .3s}
 @keyframes readpop{50%{transform:scale(1.3)}}
