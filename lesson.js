@@ -344,6 +344,19 @@ function searchItems(){
   });
 }
 
+/* ================= Crossword items: the scriptures the week's Come, Follow Me lesson cites ================= */
+/* Falls back to the verses behind this week's written questions, then to a few faith-filled verses from the text. */
+function crossItems(){
+  if(!D) return [];
+  if(D.cited && D.cited.length) return D.cited.map(c=>({ id:"cited:"+c.ref, ref:c.ref, text:c.v.map(x=>x[1]).join(" ") }));
+  const seen=new Set(), out=[];
+  [...(D.find||[]),...(D.q||[])].forEach(f=>{ const p=parseRef(f.ref); if(!p) return; const r=refOf(p.ch,p.v); if(seen.has(r)) return; seen.add(r); out.push({ id:"lesson:"+r, ref:r, text:verseText(p.ch,p.v) }); });
+  if(out.length) return out.slice(0,12);
+  const list=weightedVerses().filter(x=>x.s>=4 && words(x.t).length>=12).sort((a,b)=>b.s-a.s), used=new Set();
+  for(const x of list){ const r=refOf(x.ch,x.v); if(used.has(r)) continue; used.add(r); out.push({ id:"lesson:"+r, ref:r, text:x.t }); if(out.length>=8) break; }
+  return out;
+}
+
 /* ================= This week tab card ================= */
 function weekCard(){
   const box=$("#lessonCard"); if(!box) return;
@@ -353,7 +366,7 @@ function weekCard(){
   if(!D){ box.append(el("p","note", D===false ? "No chapters to play with this week. Pick another week, or switch to Mastery verses." : "Loading…")); return; }
   box.append(el("p","note",`Games this week use ${D.block}${D.chapters.length?` (${D.chapters.length} chapter${D.chapters.length===1?"":"s"})`:""}.`));
   const row=el("div","row");
-  [["hunt","🔎 Scripture hunt"],["lquiz","❓ Lesson quiz"],["search","🔤 Word search"]].forEach(([t,l])=>{ const b=el("button","btn"+(t==="hunt"?" sun":""),l); b.addEventListener("click",()=>selectTab(t)); row.append(b); });
+  [["hunt","🔎 Scripture hunt"],["lquiz","❓ Lesson quiz"],["cross","✏️ Crossword"],["search","🔤 Word search"]].forEach(([t,l])=>{ const b=el("button","btn"+(t==="hunt"?" sun":""),l); b.addEventListener("click",()=>selectTab(t)); row.append(b); });
   box.append(row);
   const tl=el("div","ltalk"); tl.append(el("div","ltalk-h","💬 Talk about it together"));
   const ul=el("ul"); talkList().slice(0,3).forEach(t=>ul.append(el("li",null,t))); tl.append(ul); box.append(tl);
@@ -367,13 +380,13 @@ $("#lquizNew") && $("#lquizNew").addEventListener("click",newQuiz);
 let gen=0;
 const Lesson = window.Lesson = {
   get data(){ return D; },
-  searchItems,
+  searchItems, crossItems, AVOID,
   async rebuild(){
     const my=++gen; allNorm=null;
     weekCard(); emptyNote($("#huntBox")); emptyNote($("#lquizBox"));
     await load(); if(my!==gen) return;
     allNorm=null; newHunt(); newQuiz(); weekCard();
-    if(MODE==="lesson" && window.newSearch) newSearch();
+    if(MODE==="lesson"){ if(window.newSearch) newSearch(); if(window.resetCross) resetCross(); }
   },
   modeChanged(){ weekCard(); },
 };
