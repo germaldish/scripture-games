@@ -84,7 +84,78 @@ body.jp-lock .tab:not([data-tab="jeopardy"]),body.jp-lock .weekbar{opacity:.35;p
 .xcell{aspect-ratio:1;position:relative;background:var(--surface);border:2px solid var(--sea);border-radius:5px;min-width:0}
 .xcell input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;text-align:center;font-family:var(--f-display);font-weight:700;font-size:clamp(.9rem,4.2vw,1.35rem);text-transform:uppercase;color:var(--ink);padding:0;caret-color:transparent;border-radius:3px}
 .xcell input:focus{outline:3px solid var(--sun);background:var(--sun-soft)}
-.xcell.hl{background:var(--sea-soft)}
+.xcell.xon{background:var(--sea-soft)}
 .xcell.given input{color:var(--sea)}
 .xcell.bad{background:#FFE1DC;border-color:var(--bad)}
 .xn{position:absolute;top:1px;left:3px;font-size:.58rem;font-weight:800;color:var(--muted);line-height:1;pointer-events:none;z-index:1}
+.xwrap{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;align-items:flex-start}
+.xwrap .xgrid{flex:3 1 320px}
+.xclues{flex:1 1 260px;display:grid;gap:.4rem 1.2rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.xcol h3{margin:.1rem 0 .35rem;font-family:var(--f-display);color:var(--sea);font-size:1.05rem}
+.xcol ol{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
+.xcol li{display:flex;gap:.5rem;align-items:baseline;padding:.35rem .5rem;border-radius:8px;cursor:pointer;line-height:1.35;border:1px solid transparent}
+.xcol li:hover{background:var(--sea-soft)}
+.xcol li.now{background:var(--sun-soft);border-color:var(--sun)}
+.xcol li.ok .xmean,.xcol li.ok .xsnip{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--good)}
+.xnum{min-width:1.4rem;font-family:var(--f-display);color:var(--sea)}
+.xtx{display:flex;flex-direction:column}
+.xmean{font-weight:700}
+.xsnip{font-size:.95rem;color:var(--ink);opacity:.85}
+.xlen{font-size:.8rem;color:var(--muted)}
+/* Jeopardy: whose turn, host steps, scoring buttons */
+.team.ctrl{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun-soft)}
+.tscore{position:relative}
+.tflash{position:absolute;right:0;top:-.2rem;font-size:1rem;color:var(--good);font-weight:800;animation:jpfloat 1.6s ease-out forwards;pointer-events:none}
+.tflash.neg{color:var(--bad)}
+@keyframes jpfloat{0%{opacity:0;transform:translateY(.4rem) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-1.6rem) scale(1)}}
+.tpick{font:inherit;font-size:.75rem;font-weight:800;border:2px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:.15rem .5rem;cursor:pointer;white-space:nowrap}
+.tpick[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:#3A2600}
+.jpturn{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:.2rem 0 .6rem}
+.jpturn p{margin:0}
+.jpturn.start{background:var(--sun-soft);border:2px dashed var(--sun);border-radius:14px;padding:.8rem 1rem;font-weight:700}
+.jpwho{font-family:var(--f-display);font-weight:700;font-size:1.3rem;color:var(--sea);animation:jppop .5s ease-out}
+.jpstart{font-weight:800;color:var(--sea);animation:jppop .5s ease-out}
+@keyframes jppop{0%{opacity:0;transform:scale(.85)}70%{transform:scale(1.05)}100%{opacity:1;transform:none}}
+.jpsteps{list-style:none;counter-reset:s;display:flex;flex-wrap:wrap;gap:.3rem .5rem;margin:0;padding:0;font-size:.85rem;font-weight:700}
+.jpsteps li{counter-increment:s;padding:.2rem .6rem;border-radius:999px;background:rgba(255,255,255,.1);opacity:.6}
+.jpsteps li::before{content:counter(s) ". "}
+.jpsteps li.done{opacity:.45;text-decoration:line-through}
+.jpsteps li.on{opacity:1;background:var(--sun);color:#3A2600;animation:jppop .4s ease-out}
+.jpprompt{margin:0;font-family:var(--f-display);font-weight:700;font-size:1.35rem;color:var(--sun);animation:jppop .4s ease-out}
+.jphands .btn,.jpjudge .btn{font-size:1.1rem;padding:.7rem 1.1rem}
+.jpclue .btn.good{background:#2E9E5B;color:#fff}
+.jpclue .btn.bad{background:#D9534F;color:#fff}
+.jpmsg{margin:0;font-weight:800;font-size:1.1rem;padding:.4rem .7rem;border-radius:10px;animation:jppop .4s ease-out}
+.jpmsg.good{background:rgba(46,158,91,.25);color:#B8F5CE}
+.jpmsg.bad{background:rgba(217,83,79,.25);color:#FFC9C2}
+.jpmsg.zero{background:rgba(255,255,255,.12);color:var(--on-sea)}
+.jplegend{margin:0;font-size:.85rem;opacity:.8}
+.jpnext{margin:0;font-weight:800;font-size:1.1rem}
+.jpa.peek{font-size:1.1rem;opacity:.9}
+.jppause{font-weight:800;font-size:.85rem;color:var(--sun)}
+.jpclock.paused .jpbar i{opacity:.5}
+/* Jeopardy: rules walkthrough */
+.jprules{position:fixed;inset:0;z-index:50;background:rgba(10,30,40,.55);display:grid;place-items:center;padding:1rem;animation:jpfade .25s ease-out}
+.jprcard{background:var(--surface);color:var(--ink);border-radius:20px;max-width:34rem;width:100%;max-height:92vh;overflow:auto;padding:1.4rem 1.3rem 1.1rem;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;gap:.6rem;justify-items:center;text-align:center;animation:jpslide .45s cubic-bezier(.2,.9,.3,1.2)}
+.jprdots{display:flex;gap:.35rem}
+.jprdots i{width:.55rem;height:.55rem;border-radius:50%;background:var(--line)}
+.jprdots i.done{background:var(--sea-soft)}
+.jprdots i.on{background:var(--sea);transform:scale(1.3)}
+.jpricon{font-size:3rem;line-height:1;animation:jpbounce 1s ease-out}
+.jprtitle{margin:0;font-family:var(--f-display);color:var(--sea);font-size:1.45rem}
+.jprline{margin:0;font-size:1.05rem;line-height:1.45;opacity:0;animation:jpup .45s ease-out forwards}
+.jprtable{display:grid;gap:.4rem;width:100%;text-align:left}
+.jprrow{display:grid;grid-template-columns:2rem 1fr;gap:.1rem .5rem;padding:.55rem .7rem;border-radius:12px;opacity:0;animation:jpup .45s ease-out forwards}
+.jprrow span:last-child{grid-column:2}
+.jprrow.good{background:var(--good-soft)}
+.jprrow.bad{background:rgba(194,71,58,.16)}
+.jprrow.zero{background:rgba(127,127,127,.13)}
+.jprem{font-size:1.4rem;grid-row:span 2}
+.jprnav{justify-content:center;margin-top:.3rem}
+.jprteams{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.jprteams .btn{font-size:1.1rem}
+@keyframes jpfade{from{opacity:0}}
+@keyframes jpslide{from{opacity:0;transform:translateY(2rem) scale(.95)}}
+@keyframes jpup{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:none}}
+@keyframes jpbounce{0%{transform:scale(.3)}50%{transform:scale(1.25)}70%{transform:scale(.9)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.jprcard,.jpricon,.jprules,.jpwho,.jpstart,.jpprompt,.jpmsg,.jpsteps li.on,.tflash{animation:none}.jprline,.jprrow{animation:none;opacity:1}}

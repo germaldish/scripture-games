@@ -310,12 +310,12 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-cross" hidden>
-      <div class="panel-head"><h2>Crossword</h2><p>Pick a verse. Every answer is a word from it, and the clues are the blanks in the verse. Tap a square and type. Tap it again to switch between across and down.</p></div>
+      <div class="panel-head"><h2>Crossword</h2><p>Pick a verse. Every answer is a word from it. Read a clue, tap it (or a square), and type. Tap a square again to switch between across and down.</p></div>
       <div class="picker" id="crossPick"></div>
       <div class="row"><div class="seg2" id="crossLevel"><button class="chip" data-l="easy">Easier</button><button class="chip" data-l="hard">Harder</button></div><span class="note" id="crossHow"></span></div>
-      <div class="xverse" id="xVerse"></div>
-      <div class="words" id="xBank"></div>
-      <div class="xgrid" id="xGrid"></div>
+      <div class="xwrap"><div class="xgrid" id="xGrid"></div><div class="xclues" id="xClues"></div></div>
+      <div class="row"><button class="btn alt sm" id="xShowVerse" hidden>Stuck? Show the verse</button></div>
+      <div class="xverse" id="xVerse" hidden></div>
       <div class="row"><button class="btn alt" id="xCheck">Check my letters</button><button class="btn alt" id="xReveal">Show answers</button><button class="btn" id="xNew">New puzzle</button><span class="note" id="xNote" aria-live="polite"></span></div>
     </section>
 
@@ -330,12 +330,14 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-jeopardy" hidden>
-      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>Split into teams and tap a team's name to rename it. Take turns picking a square and read the clue out loud. Answer before the clock runs out! While a clue is up, the other tabs are locked, and leaving the page loses the clue. One square is a hidden Daily Double.</p></div>
+      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>A grown-up hosts and reads the clues. Players raise hands instead of buzzers. Name your teams (tap a name to change it), then tap Start for a quick guide. While a clue is up, the other tabs are locked, and leaving the page loses the clue.</p></div>
       <div class="row"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
       <div class="row jpopts"><label>Timer <select id="jpTime"><option value="0">Off</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><button class="chip" id="jpSound" aria-pressed="true">🔊 Sound on</button><label><input type="checkbox" id="jpMinus"> Wrong answers lose points</label></div>
+      <div class="jpturn" id="jpTurn" aria-live="polite"></div>
       <div class="jpboard" id="jpBoard"></div>
-      <div class="jpclue" id="jpClue" hidden></div>
-      <div class="row"><button class="btn alt" id="jpNew">New board</button><span class="note" id="jpStatus"></span></div>
+      <div class="jpclue" id="jpClue" hidden aria-live="polite"></div>
+      <div class="jprules" id="jpRules" hidden></div>
+      <div class="row"><button class="btn alt" id="jpNew">New board</button><button class="btn alt" id="jpHow">📖 How to play</button><button class="btn alt" id="jpUndo">↶ Undo last score</button><span class="note" id="jpStatus"></span></div>
     </section>
 
     <section class="panel" id="panel-quiz" hidden>
@@ -873,6 +875,7 @@ showTab(location.hash.slice(1));
 })();
 </script>
 <script src="sounds.js"></script>
+<script src="xclues.js"></script>
 <script src="games.js"></script>
 <script src="rewards.js"></script>
 <script src="cloud-config.js"></script>
