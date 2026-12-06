@@ -357,6 +357,51 @@ function crossItems(){
   return out;
 }
 
+/* ================= Jeopardy board for the week's lesson =================
+   Four categories of five clues, easier to harder: this week's topics (the written questions), Look It Up
+   (find the verse), Finish the Verse and Missing Word (from the scriptures the lesson cites). Weeks without
+   written questions get Which Chapter? (or Name the Reference) in place of the topics column. */
+function jeopardy(){
+  if(!D || !D.chapters.length) return null;
+  const cited=(D.cited||[]).map(c=>({ ref:c.ref, t:c.v[0][1], all:c.v.map(x=>x[1]).join(" ") })).filter(c=>!AVOID.test(c.all));
+  const weighted=weightedVerses();
+  const verses=shuffle(cited.length>=5 ? cited : [...cited, ...shuffle(weighted).slice(0,12).map(x=>({ ref:refOf(x.ch,x.v), t:x.t, all:x.t }))]);
+  const five=(list,make)=>{ const out=[]; for(const x of list){ const c=make(x); if(c) out.push(c); if(out.length===5) break; } return out.length===5 ? out : null; };
+  const byLen=a=>a.sort((x,y)=>x.len-y.len);
+  const cats=[];
+  if((D.q||[]).length>=5){
+    cats.push({ id:"topic", name:"This Week's Lesson", clues:shuffle(D.q).slice(0,5).map(q=>({ q:q.q, a:`${q.a} (${q.ref})` })) });
+  } else if(D.chapters.length>=2){
+    const used=new Set(); const c=five(shuffle(weighted), x=>{ const r=refOf(x.ch,x.v); if(used.has(r)) return null; used.add(r); const ph=phraseOf(x); return ph ? { q:`Which chapter says “${ph}”?`, a:chLabel(x.ch) } : null; });
+    if(c) cats.push({ id:"where", name:"Which Chapter?", clues:c });
+  }
+  { // the week's written look-it-up clues first, then verses the lesson cites, then other faith-filled verses
+    const used=new Set(), src=[];
+    shuffle(D.find||[]).forEach(f=>{ const p=parseRef(f.ref); if(p) src.push({ ask:f.clue, ch:p.ch, v:p.v }); });
+    shuffle(cited).forEach(c=>{ const p=parseRef(c.ref.replace(/[–-]\d+$/,"").replace(/,.*$/,"")); if(p) src.push({ ch:p.ch, v:p.v, t:verseText(p.ch,p.v), s:5 }); });
+    shuffle(weighted).forEach(x=>src.push(x));
+    const c=five(src, x=>{ const r=refOf(x.ch,x.v); if(used.has(r)) return null;
+      if(x.ask){ used.add(r); return { q:`Look it up! ${x.ask}`, a:r, len:x.ch.v.length }; }
+      const ph=phraseOf(x); if(!ph || words(ph).length<5) return null; used.add(r);
+      return { q:`Look it up! Which verse in ${chLabel(x.ch)} says “${ph}”?`, a:r, len:x.ch.v.length }; });
+    if(c) cats.push({ id:"look", name:"Look It Up", clues:byLen(c) }); }
+  { const c=five(verses, x=>{ const w=words(x.t); if(w.length<8) return null; const n=Math.max(4,Math.min(9,Math.floor(w.length/2)));
+      return { q:`${x.ref}: “${w.slice(0,n).join(" ")} …” What comes next?`, a:w.slice(n,n+7).join(" ")+(w.length>n+7?" …":""), len:w.length }; });
+    if(c) cats.push({ id:"finish", name:"Finish the Verse", clues:byLen(c) }); }
+  { const seen=new Set(); const c=five(shuffle(verses), x=>{ const w=words(x.t);
+      const idx=w.map((y,i)=>i).filter(i=>{ const b=clean(w[i]); return b.length>=4 && !STOPW.has(b.toUpperCase()) && !AVOID.test(b) && !seen.has(b.toLowerCase()); });
+      if(!idx.length) return null; const strong=idx.filter(i=>FAITH.test(clean(w[i]))); const k=pick(strong.length&&Math.random()<.6?strong:idx), word=clean(w[k]); seen.add(word.toLowerCase());
+      const s=Math.max(0,k-9), e=Math.min(w.length,k+9);
+      const shown=w.slice(s,e).map((y,i)=>i+s===k ? y.replace(word,"_____") : y).join(" ");
+      return { q:`${x.ref}: “${s>0?"… ":""}${shown}${e<w.length?" …":""}”`, a:word, len:word.length }; });
+    if(c) cats.push({ id:"blank", name:"Missing Word", clues:byLen(c) }); }
+  if(cats.length<4 && cited.length>=5){
+    const c=five(shuffle(cited), x=>{ const w=words(x.t); if(w.length<6) return null; const a=Math.floor(Math.random()*Math.max(1,w.length-6)); return { q:`Give the reference: “${w.slice(a,a+7).join(" ").replace(/[,;:.?!]+$/,"")}”`, a:x.ref }; });
+    if(c) cats.push({ id:"ref", name:"Name the Reference", clues:c });
+  }
+  return cats.length>=4 ? cats.slice(0,4) : null;
+}
+
 /* ================= This week tab card ================= */
 function weekCard(){
   const box=$("#lessonCard"); if(!box) return;
@@ -366,7 +411,7 @@ function weekCard(){
   if(!D){ box.append(el("p","note", D===false ? "No chapters to play with this week. Pick another week, or switch to Mastery verses." : "Loading…")); return; }
   box.append(el("p","note",`Games this week use ${D.block}${D.chapters.length?` (${D.chapters.length} chapter${D.chapters.length===1?"":"s"})`:""}.`));
   const row=el("div","row");
-  [["hunt","🔎 Scripture hunt"],["lquiz","❓ Lesson quiz"],["cross","✏️ Crossword"],["search","🔤 Word search"]].forEach(([t,l])=>{ const b=el("button","btn"+(t==="hunt"?" sun":""),l); b.addEventListener("click",()=>selectTab(t)); row.append(b); });
+  [["hunt","🔎 Scripture hunt"],["lquiz","❓ Lesson quiz"],["cross","✏️ Crossword"],["jeopardy","🎉 Jeopardy"],["search","🔤 Word search"]].forEach(([t,l])=>{ const b=el("button","btn"+(t==="hunt"?" sun":""),l); b.addEventListener("click",()=>selectTab(t)); row.append(b); });
   box.append(row);
   const tl=el("div","ltalk"); tl.append(el("div","ltalk-h","💬 Talk about it together"));
   const ul=el("ul"); talkList().slice(0,3).forEach(t=>ul.append(el("li",null,t))); tl.append(ul); box.append(tl);
@@ -380,13 +425,13 @@ $("#lquizNew") && $("#lquizNew").addEventListener("click",newQuiz);
 let gen=0;
 const Lesson = window.Lesson = {
   get data(){ return D; },
-  searchItems, crossItems, AVOID,
+  searchItems, crossItems, jeopardy, AVOID,
   async rebuild(){
     const my=++gen; allNorm=null;
     weekCard(); emptyNote($("#huntBox")); emptyNote($("#lquizBox"));
     await load(); if(my!==gen) return;
     allNorm=null; newHunt(); newQuiz(); weekCard();
-    if(MODE==="lesson"){ if(window.newSearch) newSearch(); if(window.resetCross) resetCross(); }
+    if(MODE==="lesson"){ if(window.newSearch) newSearch(); if(window.resetCross) resetCross(); if(window.resetJeopardy) resetJeopardy(); }
   },
   modeChanged(){ weekCard(); },
 };

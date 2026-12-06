@@ -350,7 +350,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-jeopardy" hidden>
-      <div class="panel-head"><h2>Scripture Jeopardy</h2><p>A grown-up hosts and reads the clues. Players raise hands instead of buzzers. Name your teams (tap a name to change it), then tap Start for a quick guide. While a clue is up, the other tabs are locked, and leaving the page loses the clue.</p></div>
+      <div class="panel-head"><h2>Scripture Jeopardy</h2><p id="jpIntro">A grown-up hosts and reads the clues. Players raise hands instead of buzzers. Name your teams (tap a name to change it), then tap Start for a quick guide. While a clue is up, the other tabs are locked, and leaving the page loses the clue.</p></div>
       <div class="row"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
       <div class="row jpopts"><label>Timer <select id="jpTime"><option value="0">Off</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><button class="chip" id="jpSound" aria-pressed="true">🔊 Sound on</button><label><input type="checkbox" id="jpMinus"> Wrong answers lose points</label></div>
       <div class="jpturn" id="jpTurn" aria-live="polite"></div>
@@ -515,7 +515,7 @@ function renderVerses(){
 /* ---------- tabs ---------- */
 const TABS = ["verses","study","hunt","lquiz","cards","vanish","build","match","search","cross","hang","jeopardy","quiz","add","rewards"];
 /* Games focus: the mastery verses, or this week's lesson chapters. Each mode shows its own game tabs. */
-const LESSON_TABS = ["hunt","lquiz"], MASTERY_TABS = ["cards","vanish","build","match","hang","jeopardy","quiz","add"];
+const LESSON_TABS = ["hunt","lquiz"], MASTERY_TABS = ["cards","vanish","build","match","hang","quiz","add"];
 let MODE = "mastery"; try{ if(localStorage.getItem("sm-mode")==="lesson") MODE="lesson"; }catch(e){}
 const inMode = t => MODE==="lesson" ? !MASTERY_TABS.includes(t) : !LESSON_TABS.includes(t);
 function applyMode(){
@@ -531,7 +531,7 @@ function setMode(m){
   if(m===MODE || document.body.classList.contains("jp-lock")) return;
   MODE=m; try{ localStorage.setItem("sm-mode",m); }catch(e){}
   applyMode(); sfx("whoosh");
-  if(DATA){ renderHeader(); ws.v=0; newSearch(); if(window.resetCross) resetCross(); }
+  if(DATA){ renderHeader(); ws.v=0; newSearch(); if(window.resetCross) resetCross(); if(window.resetJeopardy) resetJeopardy(); }
   const cur=location.hash.slice(1)||"verses";
   if(!inMode(cur)) selectTab(m==="lesson" ? "hunt" : "cards");
 }

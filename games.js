@@ -150,8 +150,21 @@ function clueFor(cat,p){
   const shown=w.slice(s,e).map((x,i)=>i+s===k? x.replace(word,"_____") : x).join(" ");
   return { q:`${p.ref}: “${s>0?"… ":""}${shown}${e<w.length?" …":""}”`, a:word };
 }
+/* The board's categories: CATS for the mastery verses; in lesson mode, Lesson.jeopardy() supplies its own
+   (this week's topics and the scriptures the Come, Follow Me lesson cites). */
+let JCATS=CATS;
+const lessonMode=()=>typeof MODE!=="undefined" && MODE==="lesson";
 function newJeopardy(){
   stopClock(); lockTabs(false);
+  if(lessonMode()){
+    const L=window.Lesson ? Lesson.jeopardy() : null;
+    JCATS = L ? L.map(c=>({id:c.id, name:c.name})) : [];
+    jp.board = L ? L.map((c,ci)=>c.clues.map((cl,i)=>({ cat:JCATS[ci], value:VALUES[i], p:{id:`lesson-${ci}-${i}`}, used:false, q:cl.q, a:cl.a }))) : [];
+    if(jp.board.length && jp.board[0].length===5){ const col=jp.board[Math.floor(Math.random()*jp.board.length)]; col[2+Math.floor(Math.random()*3)].dd=true; }
+    jp.open=null; jp.reveal=false; jp.teams.forEach(t=>t.score=0); jp.started=false; jp.rules=-1; jp.log=[]; jp.result=null; jp.control=0; renderJeopardy();
+    return;
+  }
+  JCATS=CATS;
   const ps=pool(5);
   // the bigger the value, the more it leans on this week's verses (they come first in the pool)
   const focusFirst=ps.slice(0,Math.max(5,deck.all.length));
@@ -308,7 +321,7 @@ function hostSteps(active){
 function renderJeopardy(){
   renderTeams(); renderRules();
   const b=$("#jpBoard"), clue=$("#jpClue"), turn=$("#jpTurn");
-  if(!jp.board.length || !jp.board[0].length || !jp.board[0][0].p){ b.replaceChildren(el("p","note","No verses yet. Pick another week or add a verse.")); clue.hidden=true; turn.hidden=true; return; }
+  if(!jp.board.length || !jp.board[0].length || !jp.board[0][0].p){ b.replaceChildren(el("p","note",lessonMode() ? "There isn't enough in this week's lesson for a board yet. Pick another week." : "No verses yet. Pick another week or add a verse.")); clue.hidden=true; turn.hidden=true; return; }
   if(jp.open){
     b.hidden=true; turn.hidden=true; clue.hidden=false; clue.replaceChildren();
     const o=jp.open, val=clueVal(), m=jpPrefs.minus;
@@ -366,7 +379,7 @@ function renderJeopardy(){
     if(jp.startMsg){ turn.append(el("p","jpstart",jp.startMsg)); jp.startMsg=null; }
     turn.append(el("p","jpwho",`🎯 ${jp.teams[jp.control].name}, pick a square!`));
   } else turn.hidden=true;
-  CATS.forEach(c=>b.append(el("div","jphead",c.name)));
+  JCATS.forEach(c=>b.append(el("div","jphead",c.name)));
   for(let r=0;r<5;r++) jp.board.forEach(col=>{
     const cell=col[r]; const x=el("button","jpcell"+(cell.used?" used":""), cell.used?"":String(cell.value));
     x.disabled=cell.used || !jp.started; x.setAttribute("aria-label",`${cell.cat.name} for ${cell.value}`);
@@ -620,6 +633,7 @@ $("#xCheck").addEventListener("click",()=>{
 $("#xReveal").addEventListener("click",()=>{ xw.revealed=true; Object.values(xw.cells).forEach(c=>c.val=c.ch); renderCross(); });
 document.querySelectorAll("#crossLevel .chip").forEach(b=>b.addEventListener("click",()=>{ xw.level=b.dataset.l; try{localStorage.setItem("sm-x-level",xw.level);}catch(e){} newCross(); }));
 
+window.resetJeopardy = function(){ if(!jp.open) newJeopardy(); };
 window.resetCross = function(){ xw.v=0; newCross(); };
 window.gamesRebuild = function(){ newHang(); newJeopardy(); newQuizRound(); newCross(); };
 if(typeof YEAR!=="undefined" && YEAR) window.gamesRebuild();
