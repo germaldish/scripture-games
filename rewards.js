@@ -48,6 +48,8 @@ const BADGES = [
   { id:"quiz10",   icon:"⚡", name:"Quick Draw",           desc:"Play 10 rounds of Which verse?",         test:s=>w(s,"quiz")>=10 },
   { id:"perfect",  icon:"💯", name:"Sharp Sword",          desc:"Get a perfect round in Which verse?",    test:s=>w(s,"quizPerfect")>=1 },
   { id:"jeopardy3",icon:"🎉", name:"Game Night",           desc:"Finish 3 Jeopardy boards",               test:s=>w(s,"jeopardy")>=3 },
+  { id:"hunt5",    icon:"🧭", name:"Scripture Sleuth",     desc:"Finish 5 rounds of Scripture hunt",      test:s=>w(s,"hunt")>=5 },
+  { id:"lquiz5",   icon:"🕯️", name:"Lesson Learner",       desc:"Finish 5 Lesson quiz rounds",            test:s=>w(s,"lquiz")>=5 },
   { id:"explorer", icon:"🗺️", name:"Explorer",             desc:"Finish every kind of game once",         test:s=>GAMES.every(g=>w(s,g)>=1) },
   { id:"read1",    icon:"📗", name:"Open Book",            desc:"Check off your first chapter",           test:s=>s.read>=1 },
   { id:"read25",   icon:"🍞", name:"Feast upon the Word",  desc:"Read 25 chapters (2 Nephi 32:3)",        test:s=>s.read>=25 },
@@ -229,7 +231,7 @@ function panel(){
   // How to earn
   const how=el("div","rcard"); how.append(el("h3",null,"How to earn XP"));
   const t=el("ul","rhow");
-  [["Read a chapter for the week","+5"],["Finish the whole week's reading","+20"],["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
+  [["Read a chapter for the week","+1 per verse"],["Finish the whole week's reading","+20"],["Find a verse in Scripture hunt","+1 to +3 (+5 round)"],["Lesson quiz round","+2 per right (+5 perfect)"],["Master a new verse (“I know it”)","+10"],["Review a flashcard","+2"],["Build a verse","+15 (+5 with no mistakes)"],["Hide every word and say it","+10"],
    ["Finish a Match game or Word search","+15 (+5 harder)"],["Solve a Crossword","+15 (+5 harder)"],["Solve a Hangman puzzle","+10 (+5 perfect)"],["Which verse? round","+2 per right (+5 perfect)"],["Finish a Jeopardy board","+20"]]
    .forEach(([a,b])=>{ const li=el("li"); li.append(el("span",null,a), el("b",null,b)); t.append(li); });
   how.append(t); p.append(how);
@@ -266,6 +268,11 @@ function chapterName(ref){
   const name=b ? (b.w==="dc"?"D&C":b.n) : bk.split(".").pop().replace(/^\w/,x=>x.toUpperCase());
   return `${name} ${c}${v1?`:${v1}–${v2}`:""}`;
 }
+/* Reading pays 1 XP for every verse in the chapter (or in the verse range the week assigns). */
+function verseCount(ref){
+  const [bk,c,v1,v2]=ref; if(v1) return v2-v1+1;
+  const b=(typeof STUDY!=="undefined" && STUDY && STUDY.books[bk]); return b ? (b.vc[c-1]||0) : 0;
+}
 function chapterLink(ref){
   if(typeof STUDY==="undefined" || !STUDY) return null;
   const p=STUDY.providers.find(x=>x.id==="gl"), [bk,c,v1]=ref; if(!p || !STUDY.books[bk]) return null;
@@ -278,7 +285,7 @@ function reading(){
   box.replaceChildren(); box.hidden=!refs.length; if(!refs.length) return;
   const r=R(), keys=refs.map(x=>readKey(YEAR.id,x)), done=keys.filter(k=>r.rd[k]).length, all=done===refs.length;
   const head=el("div","readhead");
-  const ht=el("div"); ht.append(el("h3",null,"📖 This week's reading"), el("p","note",`${wk.block} · check off each chapter when you read it. +5 XP a chapter, +20 when the week is done.`));
+  const ht=el("div"); ht.append(el("h3",null,"📖 This week's reading"), el("p","note",`${wk.block} · check off each chapter when you read it. 1 XP for every verse, +20 when the week is done.`));
   const cnt=el("div","readcount"); cnt.append(el("b",null,`${done}/${refs.length}`), el("span",null,"read"));
   head.append(ht,cnt); box.append(head);
   const m=el("div","rmeter big"); const f=el("i"); f.style.width=(100*done/refs.length)+"%"; m.append(f); box.append(m);
@@ -288,21 +295,22 @@ function reading(){
     const k=keys[i], on=!!r.rd[k], li=el("li",on?"on":null);
     const b=el("button","readchk"); b.setAttribute("aria-pressed",String(on)); b.setAttribute("aria-label",`${chapterName(ref)}, ${on?"read":"not read yet"}`);
     b.append(el("span","box",on?"✓":""), el("span","nm",chapterName(ref)));
-    b.addEventListener("click",()=>toggleRead(k, refs, keys));
+    const n=verseCount(ref); if(n) b.append(el("span","rxp"+((k in r.rd)?" paid":""),`+${n} XP`));
+    b.addEventListener("click",()=>toggleRead(k, refs, keys, ref));
     li.append(b);
     const u=chapterLink(ref); if(u){ const a=el("a","readgo","Read"); a.href=u; a.target="_blank"; a.rel="noopener"; a.setAttribute("aria-label",`Read ${chapterName(ref)} in Gospel Library`); li.append(a); }
     list.append(li);
   });
   box.append(list);
 }
-function toggleRead(k, refs, keys){
+function toggleRead(k, refs, keys, ref){
   const r=R();
   if(r.rd[k]){ r.rd[k]=0; save(); sfx("uncheck"); refresh(); return; }
   const paid=k in r.rd, wkKey=`${YEAR.id}|${L}`, today=todayISO();
   const all=keys.every(x=>x===k || r.rd[x]), bonus=all && !r.rw[wkKey];
   const mark=()=>{ r.rd[k]=today; if(bonus) r.rw[wkKey]=today; };
-  const xp=(paid?0:5)+(bonus?20:0);
-  if(xp) earn(xp, bonus?"You finished this week's reading!":"Chapter read", null, bonus?"win":"check", mark);
+  const n=verseCount(ref)||5, xp=(paid?0:n)+(bonus?20:0);
+  if(xp) earn(xp, bonus?"You finished this week's reading!":`${chapterName(ref)} read · ${n} verses`, null, bonus?"win":"check", mark);
   else { mark(); save(); sfx("check"); }
   reading();
 }
