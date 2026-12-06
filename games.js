@@ -499,11 +499,14 @@ function xLayout(words){
   const {placed,b}=best;
   return { W:b.c1-b.c0+1, H:b.r1-b.r0+1, words:placed.map(p=>({w:p.w, r:p.r-b.r0, c:p.c-b.c0, d:p.d})) };
 }
+/* In lesson mode the crossword comes from the scriptures the week's Come, Follow Me lesson cites. */
+const crossItems = () => (typeof MODE!=="undefined" && MODE==="lesson" && window.Lesson) ? Lesson.crossItems() : deck.all;
+const xAvoid = w => !!(window.Lesson && Lesson.AVOID && Lesson.AVOID.test(w));
 function newCross(){
-  const item=deck.all[Math.min(xw.v,deck.all.length-1)];
+  const its=crossItems(), item=its[Math.min(xw.v,its.length-1)];
   xw.cells={}; xw.active=null; xw.solved=false; xw.revealed=false; xw.dir="a"; xw.words=[]; xw.showVerse=false;
   if(item){
-    const all=[...new Set(item.text.toUpperCase().replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w.length>=3 && w.length<=XMAX && !STOP.has(w) && !XSKIP.has(w)))];
+    const all=[...new Set(item.text.toUpperCase().replace(/-/g,"").replace(/[^A-Z\s]/g," ").split(/\s+/).filter(w=>w.length>=3 && w.length<=XMAX && !STOP.has(w) && !XSKIP.has(w) && !xAvoid(w)))];
     let pick=all.filter(w=>w.length>=4); if(pick.length<5) pick=all;
     pick=shuffle(pick).slice(0,10);
     if(pick.length){
@@ -547,13 +550,13 @@ function xMove(cell,step){
   if(nx){ xw.dir=w.d; xw.active=nx; xFocus(nx); }
 }
 function renderCross(){
-  picker("#crossPick",()=>xw.v,i=>{ xw.v=i; newCross(); });
+  picker("#crossPick",()=>xw.v,i=>{ xw.v=i; newCross(); }, crossItems());
   document.querySelectorAll("#crossLevel .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===xw.level));
   $("#crossHow").textContent = xw.level==="easy" ? "Clues give a meaning and a fill-in-the-blank from the verse. First letters are filled in." : "Clues give only a meaning. No first letters.";
   const g=$("#xGrid"), vb=$("#xVerse"), cl=$("#xClues");
   g.replaceChildren(); vb.replaceChildren(); cl.replaceChildren();
-  const item=deck.all[Math.min(xw.v,deck.all.length-1)];
-  if(!item || !xw.words.length){ g.append(el("p","note","No verse to make a crossword from. Pick another week or add a verse.")); $("#xNote").textContent=""; vb.hidden=true; $("#xShowVerse").hidden=true; return; }
+  const its=crossItems(), item=its[Math.min(xw.v,its.length-1)];
+  if(!item || !xw.words.length){ g.append(el("p","note", MODE==="lesson" ? "No scriptures to make a crossword from this week. Pick another week." : "No verse to make a crossword from. Pick another week or add a verse.")); $("#xNote").textContent=""; vb.hidden=true; $("#xShowVerse").hidden=true; return; }
   // the clue lists
   const pickWord=w=>{ const c=xw.cells[xKey(w.r,w.c)]; xw.dir=w.d; xw.active=c; xFocus(c.given?(xw.cells[xKey(w.d==="a"?w.r:w.r+1,w.d==="a"?w.c+1:w.c)]||c):c); xPaint(); };
   [["a","Across"],["d","Down"]].forEach(([d,name])=>{
@@ -617,6 +620,7 @@ $("#xCheck").addEventListener("click",()=>{
 $("#xReveal").addEventListener("click",()=>{ xw.revealed=true; Object.values(xw.cells).forEach(c=>c.val=c.ch); renderCross(); });
 document.querySelectorAll("#crossLevel .chip").forEach(b=>b.addEventListener("click",()=>{ xw.level=b.dataset.l; try{localStorage.setItem("sm-x-level",xw.level);}catch(e){} newCross(); }));
 
+window.resetCross = function(){ xw.v=0; newCross(); };
 window.gamesRebuild = function(){ newHang(); newJeopardy(); newQuizRound(); newCross(); };
 if(typeof YEAR!=="undefined" && YEAR) window.gamesRebuild();
 })();

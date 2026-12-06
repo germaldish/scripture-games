@@ -330,7 +330,7 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-cross" hidden>
-      <div class="panel-head"><h2>Crossword</h2><p>Pick a verse. Every answer is a word from it. Read a clue, tap it (or a square), and type. Tap a square again to switch between across and down.</p></div>
+      <div class="panel-head"><h2>Crossword</h2><p id="crossIntro">Pick a verse. Every answer is a word from it. Read a clue, tap it (or a square), and type. Tap a square again to switch between across and down.</p></div>
       <div class="picker" id="crossPick"></div>
       <div class="row"><div class="seg2" id="crossLevel"><button class="chip" data-l="easy">Easier</button><button class="chip" data-l="hard">Harder</button></div><span class="note" id="crossHow"></span></div>
       <div class="xwrap"><div class="xgrid" id="xGrid"></div><div class="xclues" id="xClues"></div></div>
@@ -515,7 +515,7 @@ function renderVerses(){
 /* ---------- tabs ---------- */
 const TABS = ["verses","study","hunt","lquiz","cards","vanish","build","match","search","cross","hang","jeopardy","quiz","add","rewards"];
 /* Games focus: the mastery verses, or this week's lesson chapters. Each mode shows its own game tabs. */
-const LESSON_TABS = ["hunt","lquiz"], MASTERY_TABS = ["cards","vanish","build","match","cross","hang","jeopardy","quiz","add"];
+const LESSON_TABS = ["hunt","lquiz"], MASTERY_TABS = ["cards","vanish","build","match","hang","jeopardy","quiz","add"];
 let MODE = "mastery"; try{ if(localStorage.getItem("sm-mode")==="lesson") MODE="lesson"; }catch(e){}
 const inMode = t => MODE==="lesson" ? !MASTERY_TABS.includes(t) : !LESSON_TABS.includes(t);
 function applyMode(){
@@ -524,13 +524,14 @@ function applyMode(){
   document.querySelectorAll(".tab").forEach(t=>{ t.hidden=!inMode(t.dataset.tab); });
   document.querySelectorAll("#panel-verses .mgroup").forEach(g=>{ g.hidden = MODE==="lesson"; });
   $("#searchIntro").textContent = MODE==="lesson" ? "Pick a chapter from this week's reading. The puzzle uses words that chapter uses most. Tap the first letter of a word, then its last letter." : "Pick a verse. Every word in the puzzle comes from that verse. Tap the first letter of a word, then its last letter.";
+  $("#crossIntro").textContent = MODE==="lesson" ? "Pick a scripture from this week's Come, Follow Me lesson. Every answer is a word from it. Read a clue, tap it (or a square), and type. Tap a square again to switch between across and down." : "Pick a verse. Every answer is a word from it. Read a clue, tap it (or a square), and type. Tap a square again to switch between across and down.";
   if(window.Lesson) Lesson.modeChanged();
 }
 function setMode(m){
   if(m===MODE || document.body.classList.contains("jp-lock")) return;
   MODE=m; try{ localStorage.setItem("sm-mode",m); }catch(e){}
   applyMode(); sfx("whoosh");
-  if(DATA){ renderHeader(); ws.v=0; newSearch(); }
+  if(DATA){ renderHeader(); ws.v=0; newSearch(); if(window.resetCross) resetCross(); }
   const cur=location.hash.slice(1)||"verses";
   if(!inMode(cur)) selectTab(m==="lesson" ? "hunt" : "cards");
 }
@@ -922,6 +923,7 @@ showTab(location.hash.slice(1));
 </script>
 <script src="sounds.js"></script>
 <script src="xclues.js"></script>
+<script src="xclues-lesson.js"></script>
 <script src="games.js"></script>
 <script src="rewards.js"></script>
 <script src="lesson.js"></script>
