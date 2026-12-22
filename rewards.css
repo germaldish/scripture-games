@@ -102,3 +102,26 @@
 @media (prefers-reduced-motion:reduce){.readlist li.on .box{animation:none}}
 .rreadstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;text-align:center}
 .rreadstats>div{display:grid;gap:.2rem}
+
+/* Week plans (Christmas): the checklist in groups, one per day and one per lesson topic */
+.rplan-h{margin-top:.5rem}
+.rplan-h h4{margin:0;font-family:var(--f-display);font-size:1.1rem;color:var(--sea)}
+.rplan-h a,.rplan-l a{display:inline-block;padding:.3rem 0;font-size:.88rem;font-weight:800;color:var(--sea)}
+.rplan{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 .7rem}
+.rplan[open]{padding-bottom:.7rem}
+.rplan.today{border:2px solid var(--sun)}
+.rplan summary{display:flex;align-items:center;gap:.6rem;padding:.65rem 0;font-weight:800;cursor:pointer;list-style:none}
+.rplan summary::-webkit-details-marker{display:none}
+.rplan summary::before{content:"\25B8";flex:none;color:var(--sea)}
+.rplan[open] summary::before{transform:rotate(90deg)}
+.rplan summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:8px}
+.rplan-t{display:grid;min-width:0;line-height:1.3}
+.rplan-d{font-size:.78rem;color:var(--muted)}
+.rplan.today .rplan-d{color:var(--sea)}
+.rplan-n{margin-left:auto;flex:none;font-size:.82rem;color:var(--muted)}
+.rplan.full .rplan-n{color:var(--good)}
+.rplan-talk{margin:.6rem 0 0}
+.rplan-l{margin:.3rem 0 0;display:flex;flex-wrap:wrap;gap:0 1.2rem}
+.rplan .readchk .nm{overflow:visible;white-space:normal;line-height:1.25}
+@media (max-width:420px){.rplan .readchk{padding:.5rem .45rem;gap:.45rem}.rplan .readgo{padding:0 .5rem}}
+.rtag{display:block;font-size:.74rem;font-weight:800;color:var(--muted)}

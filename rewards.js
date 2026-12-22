@@ -6,7 +6,7 @@
      wins: { game: times finished }                badges come from this
      mk:   { passageId: 1 }                        verses that already paid the "new verse mastered" bonus
      goal: daily XP goal
-     rd:   { "yearId|book|chapter|fromVerse": "YYYY-MM-DD" or 0 }   chapters checked off as read (0 = unchecked
+     rd:   { "yearId|book|chapter|fromVerse": "YYYY-MM-DD" or 0 }   chapters checked off as read (week-plan passages add "|toVerse"; 0 = unchecked
                                                    again; the key stays so the XP is only ever paid once)
      rw:   { "yearId|week": "YYYY-MM-DD" }         weeks whose whole reading was finished (bonus paid once)
    Levels count mastered verses, which are the verses marked "I know it" (store.known). */
@@ -84,7 +84,7 @@ function stats(){
   }
   const xp=Object.values(days).reduce((a,b)=>a+(+b||0),0);
   const known=Object.keys(SM.getStore().known||{}).length;
-  const rd=r.rd||{}, read=Object.values(rd).filter(Boolean).length, readWeeks=Object.values(r.rw||{}).filter(Boolean).length;
+  const rd=r.rd||{}, read=Object.keys(rd).filter(k=>rd[k] && k.split("|").length===4).length, readWeeks=Object.values(r.rw||{}).filter(Boolean).length;
   return { days, today, goal, streak, best, shields, shielded, xp, todayXP:days[today]||0, read, readWeeks, books:booksRead(rd),
     goalDays:Object.values(days).filter(x=>x>=goal).length, wins:r.wins||{}, known, level:levelIndex(known) };
 }
@@ -100,6 +100,8 @@ function booksRead(rd){
   return n;
 }
 const readKey = (yid,[bk,c,v1]) => `${yid}|${bk}|${c}|${v1||""}`;
+/* Passages from a week plan carry their last verse too, so they pay XP but don't count as whole chapters read. */
+const planKey = (yid,ref) => ref[2] ? `${readKey(yid,ref)}|${ref[3]}` : readKey(yid,ref);
 const earned = s => new Set(BADGES.filter(b=>b.test(s)).map(b=>b.id));
 
 /* ---------- earning ---------- */
@@ -266,7 +268,7 @@ function levelUp(i){
 function chapterName(ref){
   const [bk,c,v1,v2]=ref, b=(typeof STUDY!=="undefined" && STUDY && STUDY.books[bk]);
   const name=b ? (b.w==="dc"?"D&C":b.n) : bk.split(".").pop().replace(/^\w/,x=>x.toUpperCase());
-  return `${name} ${c}${v1?`:${v1}–${v2}`:""}`;
+  return `${name} ${c}${v1?`:${v1}${v2>v1?"–"+v2:""}`:""}`;
 }
 /* Reading pays 1 XP for every verse in the chapter (or in the verse range the week assigns). */
 function verseCount(ref){
@@ -275,35 +277,70 @@ function verseCount(ref){
 }
 function chapterLink(ref){
   if(typeof STUDY==="undefined" || !STUDY) return null;
-  const p=STUDY.providers.find(x=>x.id==="gl"), [bk,c,v1]=ref; if(!p || !STUDY.books[bk]) return null;
-  return fillTpl(v1&&p.verse?p.verse:p.chapter, bk, c, v1||null);
+  const p=STUDY.providers.find(x=>x.id==="gl"), [bk,c,v1,v2]=ref; if(!p || !STUDY.books[bk]) return null;
+  const u=fillTpl(v1&&p.verse?p.verse:p.chapter, bk, c, v1||null);
+  return v2>v1 ? u.replace(`id=p${v1}#`,`id=p${v1}-p${v2}#`) : u;
 }
-function reading(){
-  const box=$("#readBox"); if(!box) return;
-  if(typeof YEAR==="undefined" || !YEAR){ box.hidden=true; return; }
-  const wk=SCHED.find(x=>x.n===L), refs=(wk&&wk.refs)||[];
-  box.replaceChildren(); box.hidden=!refs.length; if(!refs.length) return;
-  const r=R(), keys=refs.map(x=>readKey(YEAR.id,x)), done=keys.filter(k=>r.rd[k]).length, all=done===refs.length;
-  const head=el("div","readhead");
-  const ht=el("div"); ht.append(el("h3",null,"📖 This week's reading"), el("p","note",`${wk.block} · check off each chapter when you read it. 1 XP for every verse, +20 when the week is done.`));
-  const cnt=el("div","readcount"); cnt.append(el("b",null,`${done}/${refs.length}`), el("span",null,"read"));
-  head.append(ht,cnt); box.append(head);
-  const m=el("div","rmeter big"); const f=el("i"); f.style.width=(100*done/refs.length)+"%"; m.append(f); box.append(m);
-  if(all) box.append(el("p","readdone","🎉 You finished this week's reading!"));
-  const list=el("ul","readlist");
-  refs.forEach((ref,i)=>{
+/* Rows with a checkbox, XP and a Read link. items: [{r:ref, tag?}] with their keys alongside; allKeys: the whole week's. */
+function readRows(items, keys, allKeys){
+  const r=R(), list=el("ul","readlist");
+  items.forEach(({r:ref,tag},i)=>{
     const k=keys[i], on=!!r.rd[k], li=el("li",on?"on":null);
-    const b=el("button","readchk"); b.setAttribute("aria-pressed",String(on)); b.setAttribute("aria-label",`${chapterName(ref)}, ${on?"read":"not read yet"}`);
+    const b=el("button","readchk"); b.dataset.k=k; b.setAttribute("aria-pressed",String(on)); b.setAttribute("aria-label",`${chapterName(ref)}, ${on?"read":"not read yet"}`);
     b.append(el("span","box",on?"✓":""), el("span","nm",chapterName(ref)));
+    if(tag) b.querySelector(".nm").append(el("span","rtag",tag));
     const n=verseCount(ref); if(n) b.append(el("span","rxp"+((k in r.rd)?" paid":""),`+${n} XP`));
-    b.addEventListener("click",()=>toggleRead(k, refs, keys, ref));
+    b.addEventListener("click",()=>toggleRead(k, allKeys, ref));
     li.append(b);
     const u=chapterLink(ref); if(u){ const a=el("a","readgo","Read"); a.href=u; a.target="_blank"; a.rel="noopener"; a.setAttribute("aria-label",`Read ${chapterName(ref)} in Gospel Library`); li.append(a); }
     list.append(li);
   });
-  box.append(list);
+  return list;
 }
-function toggleRead(k, refs, keys, ref){
+/* Which groups of a week plan the person opened or closed, so checking something off doesn't fold them again. */
+const planOpen = {};
+const outLink = (label, href) => { const a=el("a",null,label); a.href=href; a.target="_blank"; a.rel="noopener"; return a; };
+/* A week plan (Christmas): one group per day, then the scriptures in the Come, Follow Me lesson by topic. */
+function planGroups(box, plan, wkId, allKeys){
+  const r=R(), today=todayISO();
+  const group=(g,isOpen)=>{
+    const id=wkId+"|"+g.t, keys=g.refs.map(x=>planKey(YEAR.id,x.r)), n=keys.filter(k=>r.rd[k]).length, full=n===keys.length;
+    const d=el("details","rplan"+(full?" full":"")+(g.date===today?" today":"")); d.open = id in planOpen ? planOpen[id] : isOpen;
+    const s=el("summary"), t=el("span","rplan-t");
+    if(g.date) t.append(el("span","rplan-d", fmtDate(g.date)+(g.date===today?" · Today":"")));
+    t.append(el("span",null,g.t)); s.append(t, el("span","rplan-n",full?"✓ Done":`${n}/${keys.length}`));
+    s.addEventListener("click",()=>{ planOpen[id]=!d.open; });
+    d.append(s, readRows(g.refs, keys, allKeys));
+    if(g.talk) d.append(el("p","rplan-talk","💬 "+g.talk));
+    if(g.date){ const l=el("p","rplan-l"); l.append(outLink("🎵 "+g.song, g.songUrl), outLink("Video and activities for this day", g.u)); d.append(l); }
+    box.append(d);
+  };
+  const h=el("div","rplan-h"); h.append(el("h4",null,"🎄 "+plan.title), el("p","note",plan.note), outLink("Open the plan",plan.url)); box.append(h);
+  plan.days.forEach(g=>group(g,true));
+  if(plan.parts.length){
+    const c=el("div","rplan-h"); c.append(el("h4",null,"📖 Come, Follow Me scriptures"), el("p","note","The scriptures in this week's Christmas lesson, by topic. Ones already in the daily plan aren't repeated."), outLink("Open the lesson",plan.parts[0].u)); box.append(c);
+    plan.parts.forEach((g,i)=>group(g,i===0));
+  }
+}
+function reading(){
+  const box=$("#readBox"); if(!box) return;
+  if(typeof YEAR==="undefined" || !YEAR){ box.hidden=true; return; }
+  const wk=SCHED.find(x=>x.n===L), plan=wk&&wk.plan, refs=(wk&&wk.refs)||[];
+  const items=refs.map(x=>({r:x})), planItems=plan?[...plan.days,...plan.parts].flatMap(g=>g.refs):[], total=items.length+planItems.length;
+  const focusKey=box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  box.replaceChildren(); box.hidden=!total; if(!total) return;
+  const r=R(), refKeys=refs.map(x=>readKey(YEAR.id,x)), keys=[...refKeys, ...planItems.map(x=>planKey(YEAR.id,x.r))], done=keys.filter(k=>r.rd[k]).length, all=done===total;
+  const head=el("div","readhead");
+  const ht=el("div"); ht.append(el("h3",null,"📖 This week's reading"), el("p","note",`${wk.block} · check off each ${plan?"scripture":"chapter"} when you read it. 1 XP for every verse, +20 when the week is done.`));
+  const cnt=el("div","readcount"); cnt.append(el("b",null,`${done}/${total}`), el("span",null,"read"));
+  head.append(ht,cnt); box.append(head);
+  const m=el("div","rmeter big"); const f=el("i"); f.style.width=(100*done/total)+"%"; m.append(f); box.append(m);
+  if(all) box.append(el("p","readdone","🎉 You finished this week's reading!"));
+  if(items.length) box.append(readRows(items, refKeys, keys));
+  if(plan) planGroups(box, plan, `${YEAR.id}|${L}`, keys);
+  if(focusKey){ const b=[...box.querySelectorAll(".readchk")].find(x=>x.dataset.k===focusKey); if(b) b.focus({preventScroll:true}); }
+}
+function toggleRead(k, keys, ref){
   const r=R();
   if(r.rd[k]){ r.rd[k]=0; save(); sfx("uncheck"); refresh(); return; }
   const paid=k in r.rd, wkKey=`${YEAR.id}|${L}`, today=todayISO();
