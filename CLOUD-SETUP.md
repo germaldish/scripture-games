@@ -27,6 +27,10 @@ This takes about 10 minutes and needs only your Google account. The free "Spark"
 
 Claude then puts the settings in `cloud-config.js` and publishes once you approve.
 
+## 5. Turn on Jeopardy phones (host view and buzzers)
+1. Open **Build > Authentication > Sign-in method**, click **Add new provider**, choose **Anonymous**, flip **Enable** on, and click **Save**. Phones use this to join a game without an account.
+2. Open **Build > Firestore Database > Rules**, replace everything there with the contents of `firestore.rules`, and click **Publish**.
+
 ## Optional: lock the key to your site
 In https://console.cloud.google.com pick the same project, open **APIs & Services > Credentials**, click the **Browser key**,
 choose **Websites** under application restrictions, add `https://germaldish.github.io/*`, and save.
@@ -35,6 +39,7 @@ choose **Websites** under application restrictions, add `https://germaldish.gith
 - `users/{id}`: the person's display name and when they last visited.
 - `users/{id}/data/progress`: "I know it" marks (verse id and the time it was marked) and verses they added.
 - Later features (notes and more) get their own collections under `users/{id}`.
+- `rooms/{code}`: a Jeopardy game being played with phones: team names, scores, player names and the open clue. It is removed when the host turns phones off.
 The rules let each person read and write only their own data. Anyone can delete their cloud data with the **Delete cloud data** link on the site.
 
 ## Free limits (Spark plan)

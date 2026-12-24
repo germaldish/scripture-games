@@ -350,14 +350,16 @@ main .wrap{padding-block:1.5rem 3rem;display:grid;gap:1.25rem}
     </section>
 
     <section class="panel" id="panel-jeopardy" hidden>
-      <div class="panel-head"><h2>Scripture Jeopardy</h2><p id="jpIntro">A grown-up hosts and reads the clues. Players raise hands instead of buzzers. Name your teams (tap a name to change it), then tap Start for a quick guide. While a clue is up, the other tabs are locked, and leaving the page loses the clue.</p></div>
-      <div class="row"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
+      <div class="panel-head"><h2>Scripture Jeopardy</h2><p id="jpIntro">A grown-up hosts and reads the clues. Tap “Phones” to host from your phone (it shows you the answers) and turn other phones into buzzers. No phones? Each team gets a number key. Name your teams (tap a name to change it), then tap Start for a quick guide. While a clue is up, the other tabs are locked, and leaving the page loses the clue.</p></div>
+      <div class="row jptop"><button class="btn sun" id="jpPhonesBtn">📱 Phones: host and buzzers</button></div>
+      <div class="row jpteamrow"><div class="teams" id="jpTeams"></div><button class="btn alt sm" id="jpAddTeam">+ Team</button><button class="btn alt sm" id="jpDropTeam">− Team</button></div>
       <div class="row jpopts"><label>Timer <select id="jpTime"><option value="0">Off</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><button class="chip" id="jpSound" aria-pressed="true">🔊 Sound on</button><label><input type="checkbox" id="jpMinus"> Wrong answers lose points</label></div>
       <div class="jpturn" id="jpTurn" aria-live="polite"></div>
       <div class="jpboard" id="jpBoard"></div>
       <div class="jpclue" id="jpClue" hidden aria-live="polite"></div>
       <div class="jprules" id="jpRules" hidden></div>
-      <div class="row"><button class="btn alt" id="jpNew">New board</button><button class="btn alt" id="jpHow">📖 How to play</button><button class="btn alt" id="jpUndo">↶ Undo last score</button><span class="note" id="jpStatus"></span></div>
+      <div class="jprules" id="jpPhones" hidden></div>
+      <div class="row jpfoot"><button class="btn alt" id="jpFull">⛶ Full screen</button><button class="btn alt" id="jpNew">New board</button><button class="btn alt" id="jpHow">📖 How to play</button><button class="btn alt" id="jpUndo">↶ Undo last score</button><span class="note" id="jpStatus"></span></div>
     </section>
 
     <section class="panel" id="panel-quiz" hidden>

@@ -1,13 +1,77 @@
 rules_version = '2';
-// Cloud save for Scripture Mastery Week.
-// Each signed-in person can read and write only their own tree: users/{their uid} and everything under it
-// (data/progress today; notes and other features later). Nobody can list or read anyone else's data.
+// Cloud save and Jeopardy phones for Scripture Mastery Week.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Cloud save. Each signed-in person can read and write only their own tree: users/{their uid} and everything
+    // under it (data/progress today; notes and other features later). Nobody can list or read anyone else's data.
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
       match /{document=**} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // Jeopardy rooms (jp-room.js). The shared screen owns the room. Phones sign in anonymously.
+    // Rooms can't be listed, so a phone needs the room code, and the answers need the host key too.
+    match /rooms/{code} {
+      function signedIn() { return request.auth != null; }
+      function room() { return get(/databases/$(database)/documents/rooms/$(code)).data; }
+      function ownsRoom() { return signedIn() && room().owner == request.auth.uid; }
+      function newRoom() {
+        return request.resource.data.keys().hasOnly(['owner', 'createdAt', 'state'])
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.state is map;
+      }
+      allow get: if signedIn();
+      allow create: if signedIn() && code.matches('^[A-Z]{5}$') && newRoom();
+      // The owner updates the game; a code left over from an earlier day can be used again by anyone.
+      allow update: if signedIn() && (
+        (resource.data.owner == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']))
+        || (resource.data.createdAt < request.time - duration.value(1, 'd') && newRoom()));
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      match /players/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || ownsRoom());
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'team', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 24
+          && request.resource.data.team is int && request.resource.data.team >= -1 && request.resource.data.team <= 3
+          && request.resource.data.at == request.time
+          && exists(/databases/$(database)/documents/rooms/$(code));
+        allow delete: if signedIn() && (request.auth.uid == uid || ownsRoom());
+      }
+
+      // One buzz per phone per round, only while buzzing is open and only for a team that hasn't tried yet.
+      match /buzz/{id} {
+        allow read, delete: if ownsRoom();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'round', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && id == request.resource.data.round + '_' + request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 24
+          && request.resource.data.team is int
+          && request.resource.data.at == request.time
+          && room().state.phase == 'hands'
+          && room().state.round == request.resource.data.round
+          && !(request.resource.data.team in room().state.missed);
+      }
+
+      // The host's copy of the game, with the answers. Its id is a long secret that only the host's link holds.
+      match /host/{key} {
+        allow get: if signedIn() && key.size() >= 20;
+        allow create, update: if ownsRoom() && key.size() >= 20 && request.resource.data.keys().hasOnly(['state']);
+        allow delete: if ownsRoom();
+        match /taps/{tap} {
+          allow read, delete: if ownsRoom();
+          allow create: if signedIn()
+            && exists(/databases/$(database)/documents/rooms/$(code)/host/$(key))
+            && request.resource.data.keys().hasOnly(['t', 'step', 'i', 'c', 'r', 'at'])
+            && request.resource.data.t is string && request.resource.data.t.size() <= 10
+            && request.resource.data.step is string && request.resource.data.step.size() <= 120
+            && request.resource.data.at == request.time;
+        }
       }
     }
   }
