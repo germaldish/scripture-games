@@ -386,7 +386,7 @@ function jeopardy(){
       return { q:`Look it up! Which verse in ${chLabel(x.ch)} says “${ph}”?`, a:r, len:x.ch.v.length }; });
     if(c) cats.push({ id:"look", name:"Look It Up", clues:byLen(c) }); }
   { const c=five(verses, x=>{ const w=words(x.t); if(w.length<8) return null; const n=Math.max(4,Math.min(9,Math.floor(w.length/2)));
-      return { q:`${x.ref}: “${w.slice(0,n).join(" ")} …” What comes next?`, a:w.slice(n,n+7).join(" ")+(w.length>n+7?" …":""), len:w.length }; });
+      return { ...finishBlanks(x.ref,w,n), len:w.length }; });
     if(c) cats.push({ id:"finish", name:"Finish the Verse", clues:byLen(c) }); }
   { const seen=new Set(); const c=five(shuffle(verses), x=>{ const w=words(x.t);
       const idx=w.map((y,i)=>i).filter(i=>{ const b=clean(w[i]); return b.length>=4 && !STOPW.has(b.toUpperCase()) && !AVOID.test(b) && !seen.has(b.toLowerCase()); });
